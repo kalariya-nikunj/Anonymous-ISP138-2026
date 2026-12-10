@@ -1,4 +1,4 @@
-# Anonymous
+# Anonymous - ISP-2026 
 
 Session 1 team repository for the ISP 2026 course.
 
