@@ -3,5 +3,5 @@
 ## Session 1
 
 - **Built** — Set up the local team repository and prepared the README in Word and Markdown.
-- **Stuck on** — Publishing the repository and inviting Teammate B require Teammate A to sign in to GitHub on this laptop.
-- **Decided** — Use Anonymous as the team name. Teammate A is @kalariya-nikunj and Teammate B is @aaryankumarp-hash. The project idea will follow.
+- **Stuck on** — The project idea and verification of access from the other laptops are pending.
+- **Decided** — Use Anonymous as the team name. Members are @kalariya-nikunj, @aaryankumarp-hash and @aarind-hub. The project idea will follow.
