@@ -4,7 +4,7 @@
 Repo: https://github.com/kalariya-nikunj/Anonymous-ISP138-2026 . Permanent branches ONLY: main, Nikunj-Kalariya (Dev 1, backend/DB/AI/financial intelligence), Aaryan-Parmar (Dev 2, frontend/Liquid Glass/frontend integration). No per-ticket branches. Leave local checkout on Nikunj-Kalariya.
 
 **GIT FINDINGS (verified 2026-12-16 via anonymous GitHub API + read-only clone):**
-- Repo WAS public; the user made it **PRIVATE** on 2026-12-16 (verified `isPrivate: true`). Baseline pushed.
+- Repo WAS public; the user made it **PRIVATE** on 2026-12-16 (verified `isPrivate: true`). Baseline pushed: remote main/Nikunj-Kalariya/Aaryan-Parmar = 573f2e8 (verified). NEXT: the user's decisions on proposals P1–P7 (spec items marked P), then implementation starts (Nikunj: GNDA-001 hook, 003, 004, 005).
 - Remote branches: main=a944b14 (tag session-01), Nikunj-Kalariya=Aaryan-Parmar=**Aarin-Doshí**=840a7db. A 4th branch belongs to a third course teammate @aarind-hub (Aarin Doshi). Never delete it; ask the user.
 - Existing main files: README.md, LOG.md, ideas.md (Session 1 course material). They must be preserved; the new README extends the existing one.
 - gh CLI is not logged in. git ls-remote works anonymously.
