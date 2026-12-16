@@ -1,0 +1,202 @@
+{
+  "_note": "SYNTHETIC FIXTURE - fictional data for UI development only. Not real financial information.",
+  "data": {
+    "event_id": "evt_syn_0001",
+    "event_version": 2,
+    "title": "[SYNTHETIC] Fictional Reserve Board holds policy rate at 4.50%",
+    "category": {
+      "id": "MONETARY_POLICY",
+      "display": "Monetary Policy"
+    },
+    "event_type": {
+      "id": "RATE_DECISION",
+      "display": "Rate decision"
+    },
+    "occurrence_time": "2026-12-16T19:00:00Z",
+    "occurrence_time_source": "explicit",
+    "first_seen_at": "2026-12-16T19:04:10Z",
+    "updated_at": "2026-12-16T19:20:00Z",
+    "verification_status": "OFFICIALLY_CONFIRMED",
+    "priority": "HIGH",
+    "priority_reasons": [
+      "Event Type weight: RATE_DECISION",
+      "Tier 1 official source",
+      "Key Entity: fictional central bank"
+    ],
+    "lead_publication": {
+      "publication_id": "pub_syn_fictional_reserve",
+      "name": "Fictional Reserve Board (SYNTHETIC)",
+      "credibility_tier": "TIER_1_OFFICIAL"
+    },
+    "evidence_count": {
+      "supporting": 2,
+      "related": 1,
+      "independent_origins": 2
+    },
+    "summary": {
+      "status": "VALIDATED",
+      "text": "[SYNTHETIC] The Fictional Reserve Board kept its policy rate unchanged at 4.50%, according to its official statement.",
+      "cited_revision_ids": [
+        "rev_syn_01"
+      ],
+      "model": "SYNTHETIC_MODEL",
+      "prompt_version": "summary-v1",
+      "validated_at": "2026-12-16T19:20:00Z"
+    },
+    "market_session": {
+      "context": "POST_CLOSE",
+      "calendar_id": "IN_CASH_EQUITY",
+      "classified_timestamp": "2026-12-16T19:00:00Z",
+      "publication_fallback": false,
+      "session_open": "2026-12-16T03:45:00Z",
+      "session_close": "2026-12-16T10:00:00Z",
+      "next_regular_open": "2026-12-17T03:45:00Z",
+      "next_open_verified": false,
+      "trading_calendar_version": "SYNTHETIC",
+      "calendar_source_refs": []
+    },
+    "primary_entities": [
+      {
+        "entity_id": "ent_syn_frb",
+        "display_name": "Fictional Reserve Board",
+        "kind": "INSTITUTION"
+      }
+    ],
+    "lifecycle_status": "ACTIVE",
+    "has_material_correction": false,
+    "schema_version": "1.0.0",
+    "taxonomy_version": "1.0.0",
+    "priority_policy_version": "1.0.0",
+    "normalisation_policy_version": "1.0.0",
+    "successor_event_ids": [],
+    "secondary_tags": [],
+    "entities": [
+      {
+        "entity_id": "ent_syn_frb",
+        "display_name": "Fictional Reserve Board",
+        "kind": "INSTITUTION",
+        "role": "PRIMARY_SUBJECT",
+        "evidence_revision_ids": [
+          "rev_syn_01"
+        ]
+      }
+    ],
+    "unresolved_mentions": [
+      {
+        "mention_text": "Example Holdings",
+        "reason": "MULTIPLE_CANDIDATES"
+      }
+    ],
+    "facts": [
+      {
+        "metric": "policy_rate",
+        "kind": "ACTUAL",
+        "entity_id": "ent_syn_frb",
+        "figure": {
+          "canonical_value": "4.50",
+          "currency": null,
+          "unit": "PERCENT",
+          "original_scale": null,
+          "precision_qualifier": "EXACT",
+          "lower_bound": null,
+          "upper_bound": null,
+          "original_text": "4.50%"
+        },
+        "period": null,
+        "evidence_revision_ids": [
+          "rev_syn_01"
+        ]
+      }
+    ],
+    "attributed_claims": [
+      {
+        "claim_text": "[SYNTHETIC] Example Business Daily attributed the decision to easing inflation.",
+        "attributed_to": "Example Business Daily (SYNTHETIC)",
+        "evidence_revision_ids": [
+          "rev_syn_02"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "revision_id": "rev_syn_01",
+        "role": "SUPPORTING",
+        "publication_id": "pub_syn_fictional_reserve",
+        "publication_name": "Fictional Reserve Board (SYNTHETIC)",
+        "credibility_tier": "TIER_1_OFFICIAL",
+        "url": "https://example.org/synthetic/frb-statement",
+        "headline": "[SYNTHETIC] Policy statement",
+        "published_at": "2026-12-16T19:00:00Z",
+        "retrieved_at": "2026-12-16T19:04:10Z",
+        "syndicated": false,
+        "syndication_group": null,
+        "verification_relationship": "OFFICIAL_CONFIRMATION"
+      },
+      {
+        "revision_id": "rev_syn_02",
+        "role": "SUPPORTING",
+        "publication_id": "pub_syn_example_wire",
+        "publication_name": "Example Business Daily (SYNTHETIC)",
+        "credibility_tier": "TIER_2_ESTABLISHED",
+        "url": "https://example.org/synthetic/ebd-article",
+        "headline": null,
+        "published_at": "2026-12-16T19:10:00Z",
+        "retrieved_at": "2026-12-16T19:15:00Z",
+        "syndicated": false,
+        "syndication_group": null,
+        "verification_relationship": "INDEPENDENT_REPORT"
+      },
+      {
+        "revision_id": "rev_syn_03",
+        "role": "RELATED_COVERAGE",
+        "publication_id": "pub_syn_example_wire",
+        "publication_name": "Example Business Daily (SYNTHETIC)",
+        "credibility_tier": "TIER_2_ESTABLISHED",
+        "url": "https://example.org/synthetic/ebd-analysis",
+        "headline": null,
+        "published_at": "2026-12-16T19:30:00Z",
+        "retrieved_at": "2026-12-16T19:31:00Z",
+        "syndicated": false,
+        "syndication_group": null,
+        "verification_relationship": "CONTEXT"
+      }
+    ],
+    "event_links": [],
+    "timestamps": {
+      "occurrence_time": "2026-12-16T19:00:00Z",
+      "occurrence_time_provenance": "explicit",
+      "source_original": {
+        "value": "2026-12-16T14:00:00-05:00",
+        "iana_zone": "America/New_York"
+      },
+      "collection_time": "2026-12-16T19:04:10Z",
+      "processing_time": "2026-12-16T19:20:00Z"
+    },
+    "versions": [
+      {
+        "event_version": 1,
+        "created_at": "2026-12-16T19:04:10Z",
+        "change_reason": "EVENT_CREATED"
+      },
+      {
+        "event_version": 2,
+        "created_at": "2026-12-16T19:20:00Z",
+        "change_reason": "VERIFICATION_CHANGED"
+      }
+    ],
+    "corrections": [],
+    "restricted_fields": [
+      "evidence[1].headline"
+    ]
+  },
+  "meta": {
+    "contract_version": "1.0.0",
+    "data_state": "DEMO",
+    "data_source": "MOCK",
+    "as_of": "2026-12-16T14:30:00Z",
+    "last_successful_cycle_at": "2026-12-16T14:30:00Z",
+    "stale_after_minutes": 60,
+    "screenshot_safe": false,
+    "synthetic": true
+  }
+}

@@ -1,0 +1,13 @@
+# Connector health is judged by fresh content, not HTTP success; restrictions stop collection, never trigger evasion
+
+Every Connector has a persisted health state (Healthy, Degraded, Silent Feed, Failing, Blocked or Disabled), plus separate indicators for connectivity, content freshness, collection permission and operational eligibility. Only Healthy or Degraded Connectors with valid permissions and satisfied freshness count as operational. New Connectors don't count until their first health and freshness checks pass. Freshness is judged against a per-Connector Expected Cadence that accounts for publication type, history, official schedules, weekends and holidays. A feed whose newest valid item is older than about three times its expected maximum gap is a Silent Feed, however many HTTP 200 responses, unchanged ETags or repeated old items it returns. Access restrictions (401/403, challenge pages, robots.txt disallow, unexpected authentication, revoked permission) set the Connector to Blocked, suspend it and open a Terms Review. It needs human approval to come back.
+
+We chose this because the research found real feeds (Moneycontrol, old WSJ) returning HTTP 200 with content frozen for over a year, which a status-code health check would report as healthy indefinitely. We also rejected any form of evasion (proxies, VPNs, IP or identity rotation, User-Agent impersonation, CAPTCHA solving, fingerprint manipulation, hidden endpoints), because our brief forbids bypassing restrictions and a block may mean the publisher's terms have changed.
+
+## Consequences
+
+- Temporary failures use bounded exponential backoff with jitter and a persisted circuit breaker (Closed, Open, Half-Open). Retry-After (in seconds or as an HTTP date) is honoured exactly and persisted, and repeated rate limits lower the poll frequency.
+- Redirects never widen permissions. Same-host redirects are followed only within the approved scope and recorded for review. Cross-domain redirects stop pending Terms Review. Loops, excessive redirects and server-side request forgery are blocked.
+- A failing Connector never stops the cycle. Cycles end as Success, Partial, Failed or Skipped, and are never reported as successful just because the process exited cleanly.
+- GDELT gaps are backfilled from archived files within limits. RSS gaps are recorded as possible missed Articles, never claimed as recovered.
+- In v1, failures are visible only on the dashboard, which detects a stopped collector from persisted heartbeats and cycle timestamps. Overnight failures may go unnoticed until someone looks, and this is documented as a known limitation.

@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.woff2 binary
+references/tradesphere_liquid_glass_ui.html -text

@@ -1,0 +1,28 @@
+{
+  "_note": "SYNTHETIC FIXTURE - fictional data for UI development only. Not real financial information.",
+  "data": {
+    "state": "OK",
+    "daily_request_limit": 200,
+    "used_today": 37,
+    "input_tokens_today": 52000,
+    "output_tokens_today": 7400,
+    "resets_at": null,
+    "cache_hits_today": 11,
+    "failed_validations_today": 2,
+    "pending_summaries": 1,
+    "models": {
+      "light": "SYNTHETIC_LIGHT_MODEL",
+      "summary": "SYNTHETIC_SUMMARY_MODEL"
+    }
+  },
+  "meta": {
+    "contract_version": "1.0.0",
+    "data_state": "DEMO",
+    "data_source": "MOCK",
+    "as_of": "2026-12-16T14:30:00Z",
+    "last_successful_cycle_at": "2026-12-16T14:30:00Z",
+    "stale_after_minutes": 60,
+    "screenshot_safe": false,
+    "synthetic": true
+  }
+}

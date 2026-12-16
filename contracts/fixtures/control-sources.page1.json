@@ -1,0 +1,94 @@
+{
+  "_note": "SYNTHETIC FIXTURE - fictional data for UI development only. Not real financial information.",
+  "data": [
+    {
+      "publication_id": "pub_syn_fictional_reserve",
+      "name": "Fictional Reserve Board (SYNTHETIC)",
+      "source_group": {
+        "id": "grp_syn_official_1",
+        "name": "Fictional Reserve Board",
+        "kind": "OFFICIAL"
+      },
+      "media_owner": null,
+      "access_level": "OPEN",
+      "credibility_tier": "TIER_1_OFFICIAL",
+      "review_status": "APPROVED",
+      "activation": "ENABLED",
+      "health_state": "HEALTHY",
+      "operational": true,
+      "last_fetch_at": "2026-12-16T14:30:00Z",
+      "last_new_article_at": "2026-12-16T13:00:00Z",
+      "latest_source_published_at": "2026-12-16T12:58:00Z",
+      "consecutive_failures": 0,
+      "breaker": "CLOSED",
+      "next_retry_at": null,
+      "last_error_class": null,
+      "open_gaps": 0,
+      "restriction_reason": null
+    },
+    {
+      "publication_id": "pub_syn_example_wire",
+      "name": "Example Business Daily (SYNTHETIC)",
+      "source_group": {
+        "id": "grp_syn_media_1",
+        "name": "Example Media Group",
+        "kind": "INDIAN_MEDIA"
+      },
+      "media_owner": "Example Media Ltd (fictional)",
+      "access_level": "HEADLINE_AND_LINK",
+      "credibility_tier": "TIER_2_ESTABLISHED",
+      "review_status": "APPROVED",
+      "activation": "ENABLED",
+      "health_state": "SILENT_FEED",
+      "operational": false,
+      "last_fetch_at": "2026-12-16T14:30:00Z",
+      "last_new_article_at": "2026-12-16T07:00:00Z",
+      "latest_source_published_at": "2026-12-16T06:58:00Z",
+      "consecutive_failures": 0,
+      "breaker": "CLOSED",
+      "next_retry_at": null,
+      "last_error_class": null,
+      "open_gaps": 1,
+      "restriction_reason": null
+    },
+    {
+      "publication_id": "pub_syn_blocked",
+      "name": "Restricted Example Times (SYNTHETIC)",
+      "source_group": {
+        "id": "grp_syn_media_2",
+        "name": "Restricted Example Group",
+        "kind": "INTERNATIONAL_MEDIA"
+      },
+      "media_owner": "Restricted Example Inc (fictional)",
+      "access_level": "UNAVAILABLE",
+      "credibility_tier": null,
+      "review_status": "REJECTED",
+      "activation": "DISABLED",
+      "health_state": "DISABLED",
+      "operational": false,
+      "last_fetch_at": null,
+      "last_new_article_at": null,
+      "latest_source_published_at": null,
+      "consecutive_failures": 0,
+      "breaker": "CLOSED",
+      "next_retry_at": null,
+      "last_error_class": null,
+      "open_gaps": 0,
+      "restriction_reason": "Terms prohibit automated collection (synthetic example)"
+    }
+  ],
+  "meta": {
+    "contract_version": "1.0.0",
+    "data_state": "DEMO",
+    "data_source": "MOCK",
+    "as_of": "2026-12-16T14:30:00Z",
+    "last_successful_cycle_at": "2026-12-16T14:30:00Z",
+    "stale_after_minutes": 60,
+    "screenshot_safe": false,
+    "synthetic": true
+  },
+  "page": {
+    "next_cursor": null,
+    "limit": 20
+  }
+}

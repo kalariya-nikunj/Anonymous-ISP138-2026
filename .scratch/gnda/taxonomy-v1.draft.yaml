@@ -1,0 +1,138 @@
+# GNDA Financial Event Taxonomy: DRAFT v1 (design artefact from grilling Q11)
+# Moves into the codebase's version-controlled taxonomy registry during implementation.
+# Rules: every Event has exactly one primary event_type; its category is derived from it.
+# Adding event types is backward-compatible; renaming, removing or redefining an ID is breaking
+# and needs an explicit migration rule. Consumers must tolerate unknown IDs.
+taxonomy_version: "1.0.0-draft"
+categories:
+  MONETARY_POLICY:
+    display: Monetary Policy
+    event_types:
+      RATE_DECISION: Rate decision
+      POLICY_STATEMENT: Policy statement
+      LIQUIDITY_OPERATION: Liquidity operation
+      CENTRAL_BANK_SPEECH: Central bank official's speech
+  MACROECONOMIC_DATA:
+    display: Macroeconomic Data
+    event_types:
+      INFLATION_DATA: Inflation data
+      GDP_DATA: GDP data
+      EMPLOYMENT_DATA: Employment data
+      PMI_DATA: PMI data
+      TRADE_BALANCE_DATA: Trade balance data
+      INDUSTRIAL_OUTPUT_DATA: Industrial output data
+  FISCAL_GOVERNMENT_POLICY:
+    display: Fiscal & Government Policy
+    event_types:
+      BUDGET_ANNOUNCEMENT: Budget announcement
+      TAX_CHANGE: Tax change
+      TARIFF_CHANGE: Tariff change
+      SUBSIDY_OR_INCENTIVE_SCHEME: Subsidy or incentive scheme
+  REGULATION_ENFORCEMENT:
+    display: Regulation & Enforcement
+    event_types:
+      NEW_RULE_OR_CIRCULAR: New rule or circular
+      PENALTY_OR_ORDER: Penalty or order
+      LICENCE_ACTION: Licence action
+      INVESTIGATION: Investigation
+  CORPORATE_RESULTS:
+    display: Corporate Results
+    event_types:
+      QUARTERLY_RESULTS: Quarterly results
+      GUIDANCE_CHANGE: Guidance change
+  CORPORATE_ACTIONS:
+    display: Corporate Actions
+    event_types:
+      DIVIDEND: Dividend
+      BUYBACK: Buyback
+      SPLIT_OR_BONUS: Split or bonus
+      RIGHTS_ISSUE: Rights issue
+  DEALS_CAPITAL:
+    display: Deals & Capital
+    event_types:
+      MERGER_OR_ACQUISITION: Merger or acquisition
+      STAKE_SALE: Stake sale
+      FUNDRAISING: Fundraising
+      DEBT_ISSUE: Debt issue
+  IPOS_LISTINGS:
+    display: IPOs & Listings
+    event_types:
+      DRAFT_PROSPECTUS_FILED: Draft prospectus filed
+      IPO_REGULATORY_APPROVAL: IPO regulatory approval
+      IPO_PRICE_BAND: IPO price band announced
+      IPO_OPEN: IPO opens
+      IPO_CLOSE: IPO closes
+      IPO_SUBSCRIPTION_UPDATE: Official subscription update
+      IPO_ALLOTMENT: Allotment announced
+      LISTING: Listing
+      DELISTING: Delisting
+  MANAGEMENT_GOVERNANCE:
+    display: Management & Governance
+    event_types:
+      LEADERSHIP_CHANGE: Leadership change
+      AUDITOR_CHANGE: Auditor change or resignation
+      GOVERNANCE_ALLEGATION: Governance allegation
+  RATINGS_ANALYST_ACTIONS:
+    display: Ratings & Analyst Actions
+    event_types:
+      CREDIT_RATING_CHANGE: Credit rating change (sovereign or corporate)
+      ANALYST_ACTION: Analyst rating change by a named institution (no target prices)
+  COMMODITIES_ENERGY:
+    display: Commodities & Energy
+    event_types:
+      PRODUCER_GROUP_DECISION: Producer-group decision (e.g. OPEC+)
+      SUPPLY_DISRUPTION: Supply disruption
+      INVENTORY_DATA: Inventory data
+      COMMODITY_PRICE_MOVE: Commodity price move above threshold
+  CURRENCIES_RATES:
+    display: Currencies & Rates
+    event_types:
+      CURRENCY_MOVE: Currency move above threshold
+      BOND_YIELD_MOVE: Bond yield move above threshold
+  MARKETS_INDICES:
+    display: Markets & Indices
+    event_types:
+      INDEX_MOVE: Index move above threshold
+      STOCK_MOVE: Listed company share move above threshold
+      TRADING_HALT: Trading halt or circuit breaker
+      INDEX_REBALANCE: Index rebalance
+  GEOPOLITICS_TRADE:
+    display: Geopolitics & Trade
+    event_types:
+      SANCTIONS: Sanctions
+      CONFLICT_AFFECTING_TRADE: Conflict affecting trade or energy
+      TRADE_AGREEMENT: Trade agreement
+  SECTOR_DEVELOPMENTS:
+    display: Sector Developments
+    event_types:
+      DRUG_APPROVAL: Drug approval
+      TECHNOLOGY_DEVELOPMENT: Technology development
+      SECTOR_DATA: Monthly sector data
+  DISASTERS_DISRUPTIONS:
+    display: Disasters & Disruptions
+    event_types:
+      NATURAL_DISASTER: Natural disaster
+      INFRASTRUCTURE_OUTAGE: Infrastructure or exchange outage
+      STRIKE: Strike
+  LEGAL:
+    display: Legal
+    event_types:
+      COURT_RULING: Court ruling
+      MAJOR_LITIGATION: Major litigation
+  OTHER_FINANCIAL:
+    display: Other Financial
+    event_types:
+      OTHER_FINANCIAL: Relevant but not reliably classifiable (frequency monitored for taxonomy gaps)
+
+# Market-movement thresholds (configurable, instrument-specific; to be tested against history).
+# Recorded only from permitted news reports; continuous price monitoring belongs to the future
+# Global Market Data Agent / Market Data Engine. Never calculate moves from mismatched periods.
+market_move_thresholds_pct:
+  MAJOR_EQUITY_INDEX: 2.0
+  LISTED_COMPANY: null      # to be set
+  CRUDE_AND_NATURAL_GAS: null
+  GOLD_AND_SILVER: null
+  INDUSTRIAL_COMMODITIES: null
+  CURRENCY_PAIR: null
+  BOND_YIELD_BPS: null      # yields in basis points, not percent
+always_recognise: [TRADING_HALT, INFRASTRUCTURE_OUTAGE]

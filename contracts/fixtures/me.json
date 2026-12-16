@@ -1,0 +1,20 @@
+{
+  "_note": "SYNTHETIC FIXTURE - fictional data for UI development only. Not real financial information.",
+  "data": {
+    "user_id": "usr_syn_viewer",
+    "display_name": "Demo Reviewer",
+    "role": "REVIEWER",
+    "aal": "aal2",
+    "mfa_enrolled": true
+  },
+  "meta": {
+    "contract_version": "1.0.0",
+    "data_state": "DEMO",
+    "data_source": "MOCK",
+    "as_of": "2026-12-16T14:30:00Z",
+    "last_successful_cycle_at": "2026-12-16T14:30:00Z",
+    "stale_after_minutes": 60,
+    "screenshot_safe": false,
+    "synthetic": true
+  }
+}
