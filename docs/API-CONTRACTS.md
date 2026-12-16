@@ -20,13 +20,13 @@ type DataState = "LIVE" | "STALE" | "DEMO" | "PLANNED" | "UNAVAILABLE";
 
 interface Meta {
   contract_version: "1.1.0";
-  data_state: DataState;        // MockAdapter: ALWAYS "DEMO"
+  data_state: DataState;        // MockAdapter default "DEMO"; state-variant fixtures (e.g. events.stale.json) may carry STALE for UI tests
   data_source: "POSTGRES" | "MOCK";
   as_of: string | null;         // freshest underlying data (UTC)
   last_successful_cycle_at: string | null;
   stale_after_minutes: number;  // config; data_state STALE when exceeded
   screenshot_safe: boolean;     // true when server-side redaction applied
-  synthetic: boolean;           // true for fixtures; UI must show the DEMO badge
+  synthetic: boolean;           // true for ALL fixtures: the UI must show the DEMO badge whenever synthetic=true, whatever data_state says
 }
 interface Ok<T>   { data: T; meta: Meta }
 interface Page<T> { data: T[]; meta: Meta; page: { next_cursor: string | null; limit: number } }
@@ -271,5 +271,5 @@ interface SubmitDecision { decision_type: DecisionType; target_ref: string; targ
 ## 8. Synthetic fixtures
 
 - `contracts/fixtures/` holds clearly labelled synthetic examples: `me.json`, `status.json`, `events.page1.json`, `event-detail.json`, `alerts.json`, `data-states.json`, `control-sources.page1.json`, `control-cycles.page1.json`, `control-ai-budget.json`.
-- Every fixture sets `meta.synthetic=true` and `meta.data_state="DEMO"`. Entity names are fictional, and URLs use the reserved domain `example.org`. No real publisher headline appears.
+- Every fixture sets `meta.synthetic=true`. Its `meta.data_state` is `"DEMO"`, except state-variant fixtures such as `events.stale.json` (`STALE`) used to test UI states. `synthetic=true` always forces the DEMO badge. Entity names are fictional, and URLs use the reserved domain `example.org`. No real publisher headline appears.
 - The MockAdapter serves these, plus generated variations for the empty, stale and error cases.
