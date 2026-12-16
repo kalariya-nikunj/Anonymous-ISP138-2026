@@ -86,7 +86,7 @@ The original 15 requirements:
 | Q19 | Ten test layers. Seven merge gates. Real-data evaluation kept private. NOT_YET_MEASURED where unmeasured. A server-side Screenshot-Safe Mode | 0020 |
 | Q20 | English only in v1. Shared Financial Figure Normalisation. Fiscal Calendars. Market Session Context against a curated Indian Trading Calendar | 0021 |
 | Q21 | Milestones M0–M5 approved. The final target is all of M0–M5 developed, tested and deployed by 20 Dec 2026 23:59 IST. M0 + M1 is intermediate | `grilling-notes.md` Q21 |
-| Collab | The web app reads through Next.js route handlers backed by permission-filtering `api_*` views. Permission rules are implemented once, in the database and the collector (**proposed**) | 0022 |
+| Collab | The web app reads through Next.js route handlers backed by permission-filtering `api_*` views. Permission rules are implemented once, in the database and the collector (approved 2026-12-16) | 0022 |
 
 ## 5. Infrastructure (all free tier, limits to verify before deployment)
 
@@ -133,7 +133,7 @@ The ten test layers and seven merge gates are in ADR-0020 and `.scratch/gnda/tes
 
 ## 10. Current implementation state (2026-12-16)
 
-- **No code exists.** The grilling (Q1–Q21) is complete. `docs/FINAL-SPECIFICATION.md` is written. Its confirmed (C) items are approved through grilling; its proposed (P) items await the user's approval. Tickets are in `.scratch/gnda/IMPLEMENTATION-TRACKER.md`.
+- **No code exists.** The grilling (Q1–Q21) is complete. `docs/FINAL-SPECIFICATION.md` is written. Every item is approved: Q1–Q21 plus proposals P1–P7, approved 2026-12-16. Tickets are in `.scratch/gnda/IMPLEMENTATION-TRACKER.md`.
 - Git: see `handoff/INTEGRATION-STATUS.md` for the actual repository and branch state.
 - An emergency MVP from 2026-12-15 was rolled back. Its backup is outside the repo at `D:\ISP138-mvp-backup-2026-12-15\`. **Don't reuse it** without the user's approval: its decisions (SQLite, skipping Gemini and EDGAR) were discarded.
 

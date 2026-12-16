@@ -37,7 +37,7 @@
   - No `.env`, key or restricted file is tracked.
   - The PR template lists G1–G7.
   - The reference HTML hash still matches.
-- Implementation status: IN_PROGRESS (baseline pushed to main 2026-12-16; Gitleaks pre-commit hook still to add) · Test status: gitleaks clean 2026-12-16 · Blockers: none
+- Implementation status: DONE 2026-12-16 (baseline on main; `.pre-commit-config.yaml` with `gitleaks-system` + ruff; each developer runs `uv run pre-commit install` after installing gitleaks, H-10) · Test status: PASSING (2026-12-16, `gitleaks dir .` and `gitleaks git .`: no leaks) · Blockers: none
 
 ### GNDA-002: CI workflows (Python and security)
 - Milestone: M0 · Owner: Nikunj · Branch: N · Depends on: GNDA-001, GNDA-004 · Day: D1
@@ -61,7 +61,7 @@
   - All fixtures validate.
   - The schemas match the doc exactly, and any change bumps the contract version.
   - Aaryan has approved the PR.
-- Implementation status: TODO · Test status: NOT_STARTED · Blockers: none
+- Implementation status: IN_REVIEW 2026-12-16 (`contracts/api.schema.json` with 36 types, `event-document.schema.json`, `notification.schema.json`, synthetic examples; contract 1.1.0. TypeScript generation moved to GNDA-013 in `web/`) · Test status: PASSING (2026-12-16, `uv run pytest`: 43 passed: 12 fixtures valid incl. date-time formats, 7 drift cases rejected, 11 never-LIVE checks, downstream examples valid, unknown optional fields and Event Types tolerated) · Blockers: Aaryan's approval of the PR
 - Requirements: R-OUT-01, R-UI-08
 
 ### GNDA-004: Python project scaffold and config guard
@@ -74,7 +74,7 @@
   - `uv run pytest` runs.
   - Pointing a test at a production DSN fails it.
   - ruff and mypy are clean.
-- Implementation status: TODO · Test status: NOT_STARTED · Blockers: none
+- Implementation status: DONE 2026-12-16 (`pyproject.toml` + `uv.lock`, `collector/gnda` package, `gnda` CLI, `gnda.settings` with test/production guards and DSN redaction) · Test status: PASSING (2026-12-16, `uv run pytest`: 7 passed; `gnda/settings.py` 100% line+branch; ruff, ruff format, mypy --strict clean) · Blockers: none. Note: structured logging lands with the cycle runner (GNDA-022) and reuses `redact_dsn`
 
 ### GNDA-005: Database schema v1, roles and migrations
 - Milestone: M0 · Owner: Nikunj · Branch: N · Depends on: GNDA-004 · Day: D1
@@ -170,6 +170,7 @@
   - `web/lib/data/`: the typed `DataAdapter` interface from API-CONTRACTS.
   - A `MockAdapter` that serves `contracts/fixtures` plus generated empty, stale and error variants.
   - `GNDA_DATA_SOURCE` selects the adapter, with a production guard.
+  - Generate the TypeScript types into `web/` from `contracts/api.schema.json` with a pinned dev dependency (moved here from GNDA-003). Never hand-copy them.
 - Acceptance criteria:
   - Every mock response has `synthetic: true` and `DEMO`.
   - A production build refuses `mock` unless `PUBLIC_DEMO` is set.
@@ -487,8 +488,11 @@
 - Description:
   - The collector applies APPROVED decisions under the lease after re-checking version, permissions and evidence, then writes new Event versions, outbox rows and an audit entry.
   - It checks restrictions before every fetch and AI call.
-  - The first ADMIN is set by an audited bootstrap script.
+  - Both initial ADMINs are set together by `gnda bootstrap-admins`: one transaction, exactly two distinct users, refuses once any ADMIN exists, audited.
+  - ADMIN_ACCOUNT_RECOVERY is applied with the no-self-approval rule (proposer, approver and affected user all differ).
 - Acceptance criteria:
+  - Bootstrapping with fewer or more than two users, or duplicate users, or with an ADMIN already present, fails and changes nothing.
+  - A self-approved recovery or role change is rejected.
   - A stale `target_version` ends in FAILED_REVALIDATION.
   - An interrupted application recovers.
   - A restriction blocks the next fetch.

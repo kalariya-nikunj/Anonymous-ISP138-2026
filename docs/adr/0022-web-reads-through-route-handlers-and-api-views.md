@@ -1,8 +1,8 @@
 # The web app reads only through Next.js route handlers backed by permission-filtering `api_*` views
 
-Status: proposed, 2026-12-16, collaboration setup. It needs the user's approval and binds both developers once approved.
+Status: **accepted** by the user on 2026-12-16 (P4), with permission-aware `api_*` views and least-privilege database roles. It binds both developers.
 
-The browser never queries Supabase or Postgres. All data goes through Next.js route handlers under `/api/v1` (see `docs/API-CONTRACTS.md`). They connect server-side with the `gnda_dashboard` role, which can only SELECT from `api_*` views, and with the `gnda_review_api` role, which can only insert Review Decisions and Emergency Restrictions through a validating function.
+The browser never queries Supabase or Postgres. All data goes through Next.js route handlers under `/api/v1` (see `docs/API-CONTRACTS.md`). They connect server-side with the `gnda_dashboard` role, which can only SELECT from `api_*` views, and with the `gnda_review_api` role. That role has no table privileges and can only EXECUTE the validating functions that insert Review Decisions and Emergency Restrictions.
 
 The `api_*` views are where the Permission Envelope (private display), active Emergency Restrictions, Screenshot-Safe redaction and Data State and freshness are applied. That makes them the single implementation of those read-side rules. The domain rules themselves (verification, Priority, grouping) live only in the Python collector. A `DataAdapter` interface lets the frontend build against synthetic `MockAdapter` fixtures that always say DEMO, then swap to the `PostgresAdapter` without changing the UI.
 

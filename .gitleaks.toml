@@ -1,0 +1,7 @@
+# Extends the default rules; skips third-party dependency folders, which are gitignored and never committed.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Dependency and build folders (gitignored)"
+paths = ['''(^|/)\.venv/''', '''(^|/)node_modules/''', '''(^|/)\.next/''']

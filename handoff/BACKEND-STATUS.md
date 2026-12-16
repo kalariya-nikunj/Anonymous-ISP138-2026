@@ -7,7 +7,7 @@
 | Active ticket | GNDA-001: repository hygiene baseline |
 | Completed work | Grilling Q1–Q21; shared documentation set; contracts doc + synthetic fixtures; tracker |
 | Changed files | See the baseline commit on `main` |
-| Available APIs / views | None yet (no code). Contract: `docs/API-CONTRACTS.md` v1.0.0 |
+| Available APIs / views | None yet (no code). Contract: `docs/API-CONTRACTS.md` v1.1.0 |
 | Pending dependencies | H-02 Supabase projects; H-01 Terms Reviews |
 | Known issues | None |
 | Tests executed | None (no code exists yet) |

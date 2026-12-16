@@ -1,0 +1,13 @@
+# Install once per clone:  uv run pre-commit install
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks-system   # uses the gitleaks binary on PATH (H-10); no Go toolchain needed
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.6
+    hooks:
+      - id: ruff
+        files: ^collector/
+      - id: ruff-format
+        files: ^collector/
