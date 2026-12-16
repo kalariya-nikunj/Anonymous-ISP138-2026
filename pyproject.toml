@@ -1,0 +1,58 @@
+[project]
+name = "gnda"
+version = "0.1.0"
+description = "GFAC Agent 01: Global News Data Agent collector"
+requires-python = ">=3.12"
+dependencies = [
+  "psycopg[binary]>=3.2",
+  "defusedxml>=0.7",
+  "jsonschema>=4.23",
+  "pyyaml>=6.0",
+  "httpx>=0.28",
+]
+
+[project.scripts]
+gnda = "gnda.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "hypothesis>=6.120",
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "types-PyYAML",
+  "pip-audit>=2.7",
+  "pre-commit>=4.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["collector/gnda"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["collector"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = ["S101"]  # assert is fine in tests
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "collector"
+packages = ["gnda"]
+
+[tool.pytest.ini_options]
+testpaths = ["collector/tests"]
+addopts = "-ra --strict-markers"
+markers = ["db: needs an isolated PostgreSQL (never production)"]
+
+[tool.coverage.run]
+source = ["gnda"]
+branch = true

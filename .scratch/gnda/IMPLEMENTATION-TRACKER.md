@@ -37,7 +37,7 @@
   - No `.env`, key or restricted file is tracked.
   - The PR template lists G1–G7.
   - The reference HTML hash still matches.
-- Implementation status: IN_PROGRESS (baseline pushed to main 2026-12-16; Gitleaks pre-commit hook still to add) · Test status: gitleaks clean 2026-12-16 · Blockers: none
+- Implementation status: DONE 2026-12-16 (baseline on main; `.pre-commit-config.yaml` with `gitleaks-system` + ruff; each developer runs `uv run pre-commit install` after installing gitleaks, H-10) · Test status: PASSING (2026-12-16, `gitleaks dir .` and `gitleaks git .`: no leaks) · Blockers: none
 
 ### GNDA-002: CI workflows (Python and security)
 - Milestone: M0 · Owner: Nikunj · Branch: N · Depends on: GNDA-001, GNDA-004 · Day: D1
@@ -74,7 +74,7 @@
   - `uv run pytest` runs.
   - Pointing a test at a production DSN fails it.
   - ruff and mypy are clean.
-- Implementation status: TODO · Test status: NOT_STARTED · Blockers: none
+- Implementation status: DONE 2026-12-16 (`pyproject.toml` + `uv.lock`, `collector/gnda` package, `gnda` CLI, `gnda.settings` with test/production guards and DSN redaction) · Test status: PASSING (2026-12-16, `uv run pytest`: 7 passed; `gnda/settings.py` 100% line+branch; ruff, ruff format, mypy --strict clean) · Blockers: none. Note: structured logging lands with the cycle runner (GNDA-022) and reuses `redact_dsn`
 
 ### GNDA-005: Database schema v1, roles and migrations
 - Milestone: M0 · Owner: Nikunj · Branch: N · Depends on: GNDA-004 · Day: D1
