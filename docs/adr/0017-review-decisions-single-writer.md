@@ -13,5 +13,6 @@ We chose this so that domain data has a single ordered writer. That keeps the de
 ## Amendment (2026-12-16, approved proposals P1, P5, P6)
 
 - The writer lease is enforced in the database. A single lease row carries a fencing token. Every domain write transaction locks the row and checks that its token is current, so a stale collector can't commit. Outbox sequence values are assigned inside that check (spec R-OUT-03).
-- Role changes and MFA recovery for privileged accounts are Review Decisions that need a different ADMIN to approve them. The first ADMIN comes from a one-time, audited bootstrap command that refuses to run once an ADMIN exists (spec R-AUTH-03 and R-AUTH-04).
+- Role changes and MFA recovery for privileged accounts are Review Decisions that need a different ADMIN to approve them. The proposer, approver and affected user must all differ.
+- Both initial ADMINs come from a single one-time, audited `gnda bootstrap-admins` transaction that requires exactly two distinct users, so the second ADMIN never depends on a two-person approval that can't yet happen. The command refuses to run once any ADMIN exists. The break-glass procedure for losing both ADMINs is in `docs/security/privileged-account-recovery.md` (spec R-AUTH-03 and R-AUTH-04).
 - Nikunj Kalariya and Aaryan Parmar are the two ADMINs, both with mandatory TOTP MFA.

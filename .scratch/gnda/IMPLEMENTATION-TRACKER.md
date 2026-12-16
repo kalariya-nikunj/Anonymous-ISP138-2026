@@ -487,8 +487,11 @@
 - Description:
   - The collector applies APPROVED decisions under the lease after re-checking version, permissions and evidence, then writes new Event versions, outbox rows and an audit entry.
   - It checks restrictions before every fetch and AI call.
-  - The first ADMIN is set by an audited bootstrap script.
+  - Both initial ADMINs are set together by `gnda bootstrap-admins`: one transaction, exactly two distinct users, refuses once any ADMIN exists, audited.
+  - ADMIN_ACCOUNT_RECOVERY is applied with the no-self-approval rule (proposer, approver and affected user all differ).
 - Acceptance criteria:
+  - Bootstrapping with fewer or more than two users, or duplicate users, or with an ADMIN already present, fails and changes nothing.
+  - A self-approved recovery or role change is rejected.
   - A stale `target_version` ends in FAILED_REVALIDATION.
   - An interrupted application recovers.
   - A restriction blocks the next fetch.

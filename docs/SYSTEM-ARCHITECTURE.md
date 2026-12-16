@@ -156,8 +156,8 @@ The `anon` and `authenticated` roles have **no** table grants; that's the deny-b
 | Identity | Supabase Auth, invite-only (signup disabled). Email + password plus TOTP |
 | Role | `user_roles(user_id, role, granted_by_decision)`, read through `api_me` |
 | Enforcement | Every route handler checks the role. Privileged writes require `aal2`. The DB roles give a second layer of enforcement |
-| Role change | Only through a USER_ROLE_CHANGE Review Decision approved by a different ADMIN and applied by the collector. One-time audited `gnda bootstrap-admin` (R-AUTH-03) |
-| Account recovery | An MFA reset for privileged users needs an ADMIN_ACCOUNT_RECOVERY decision approved by a different ADMIN. Sessions are revoked and MFA re-enrolled (R-AUTH-04) |
+| Role change | Only through a USER_ROLE_CHANGE Review Decision approved by a different ADMIN and applied by the collector. Both initial ADMINs are created in one audited `gnda bootstrap-admins` transaction (exactly two distinct users), which refuses to run once any ADMIN exists (R-AUTH-03) |
+| Account recovery | An MFA reset for privileged users needs an ADMIN_ACCOUNT_RECOVERY decision approved by a different ADMIN. No self-approval: proposer, approver and affected user all differ. Sessions are revoked and MFA re-enrolled. Break-glass procedure for losing both ADMINs (R-AUTH-04) |
 
 ## 9. Human Review API and Agent Control Centre
 
