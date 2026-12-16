@@ -1,0 +1,774 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gfac.invalid/contracts/event-document.schema.json",
+  "title": "GNDA Event Document",
+  "description": "Contract 1.1.0 (docs/API-CONTRACTS.md section 7; .scratch/gnda/event-document-contract.draft.md). Immutable per Event version. Consumers MUST ignore unknown optional fields and tolerate unknown Event Types.",
+  "x-contract-version": "1.1.0",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.\\d+\\.\\d+$"
+    },
+    "event_id": {
+      "type": "string"
+    },
+    "event_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "lifecycle_status": {
+      "enum": [
+        "ACTIVE",
+        "SUPERSEDED",
+        "WITHDRAWN"
+      ]
+    },
+    "successor_event_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "category": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$"
+    },
+    "event_type": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$"
+    },
+    "secondary_tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "taxonomy_version": {
+      "type": "string"
+    },
+    "classification_method": {
+      "enum": [
+        "DETERMINISTIC",
+        "AI_REFINED",
+        "HUMAN_REVIEW"
+      ]
+    },
+    "occurrence_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time"
+    },
+    "occurrence_date_source": {
+      "enum": [
+        "explicit",
+        "inferred",
+        "publication_fallback",
+        "unknown"
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "verification_status": {
+      "enum": [
+        "OFFICIALLY_CONFIRMED",
+        "CORROBORATED",
+        "SINGLE_SOURCE",
+        "DISPUTED"
+      ]
+    },
+    "priority": {
+      "enum": [
+        "HIGH",
+        "NORMAL",
+        "LOW"
+      ]
+    },
+    "priority_reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "priority_policy_version": {
+      "type": "string"
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "entity_id": {
+            "type": "string"
+          },
+          "entity_type": {
+            "enum": [
+              "COMPANY",
+              "BUSINESS_GROUP",
+              "INSTITUTION",
+              "COUNTRY",
+              "SECTOR",
+              "COMMODITY",
+              "CURRENCY",
+              "INDEX"
+            ]
+          },
+          "role": {
+            "enum": [
+              "PRIMARY_SUBJECT",
+              "PARTICIPANT",
+              "MENTIONED"
+            ]
+          },
+          "evidence_revision_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "entity_id",
+          "entity_type",
+          "evidence_revision_ids",
+          "role"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "unresolved_mentions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "mention_text": {
+            "type": "string"
+          },
+          "revision_id": {
+            "type": "string"
+          },
+          "candidate_entity_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ambiguity_reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ambiguity_reason",
+          "candidate_entity_ids",
+          "mention_text",
+          "revision_id"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "metric": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "REPORTED",
+              "ESTIMATE",
+              "FORECAST",
+              "REVISED",
+              "ACTUAL"
+            ]
+          },
+          "entity_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "figure": {
+            "type": "object",
+            "properties": {
+              "canonical_value": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "currency": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "unit": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "original_scale": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "normalised_scale": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "precision_qualifier": {
+                "enum": [
+                  "EXACT",
+                  "APPROXIMATE",
+                  "LOWER_BOUND",
+                  "UPPER_BOUND",
+                  "RANGE"
+                ]
+              },
+              "lower_bound": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "upper_bound": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "original_text": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "canonical_value",
+              "currency",
+              "lower_bound",
+              "normalised_scale",
+              "original_scale",
+              "original_text",
+              "precision_qualifier",
+              "unit",
+              "upper_bound"
+            ],
+            "additionalProperties": true
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "original_label": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "resolved_start": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "resolved_end": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "resolution_method": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fiscal_calendar_provenance": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "resolution_status": {
+                    "enum": [
+                      "RESOLVED",
+                      "UNRESOLVED"
+                    ]
+                  }
+                },
+                "required": [
+                  "fiscal_calendar_provenance",
+                  "original_label",
+                  "resolution_method",
+                  "resolution_status",
+                  "resolved_end",
+                  "resolved_start"
+                ],
+                "additionalProperties": true
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_revision_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "entity_id",
+          "evidence_revision_ids",
+          "figure",
+          "kind",
+          "metric",
+          "period"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "attributed_claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "claim_text": {
+            "type": "string"
+          },
+          "attributed_to": {
+            "type": "string"
+          },
+          "evidence_revision_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        },
+        "required": [
+          "attributed_to",
+          "claim_text",
+          "evidence_revision_ids"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "revision_id": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "SUPPORTING",
+              "RELATED_COVERAGE"
+            ]
+          },
+          "publication_id": {
+            "type": "string"
+          },
+          "credibility_tier": {
+            "enum": [
+              "TIER_1_OFFICIAL",
+              "TIER_2_ESTABLISHED",
+              "TIER_3_GENERAL",
+              "TIER_4_LOW_ASSURANCE"
+            ]
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "credibility_tier",
+          "publication_id",
+          "published_at",
+          "retrieved_at",
+          "revision_id",
+          "role",
+          "url"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "event_links": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "event_id": {
+            "type": "string"
+          },
+          "link_type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "link_type"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "VALIDATED",
+            "SUMMARY_PENDING"
+          ]
+        },
+        "text": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cited_revision_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "model_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "prompt_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "cited_revision_ids",
+        "model_version",
+        "prompt_version",
+        "status",
+        "text"
+      ],
+      "additionalProperties": true
+    },
+    "timestamps": {
+      "type": "object",
+      "properties": {
+        "occurrence_time": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "occurrence_time_provenance": {
+          "type": "string"
+        },
+        "collection_time": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "processing_time": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "collection_time",
+        "processing_time"
+      ],
+      "additionalProperties": true
+    },
+    "market_session": {
+      "type": "object",
+      "properties": {
+        "context": {
+          "enum": [
+            "PRE_OPEN",
+            "MARKET_HOURS",
+            "POST_CLOSE",
+            "CLOSED_BEFORE_SESSION",
+            "CLOSED_WEEKEND",
+            "CLOSED_HOLIDAY",
+            "SPECIAL_SESSION",
+            "UNKNOWN"
+          ]
+        },
+        "calendar_id": {
+          "type": "string"
+        },
+        "classified_timestamp": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "publication_fallback": {
+          "type": "boolean"
+        },
+        "session_open": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "session_close": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "next_regular_open": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "next_open_verified": {
+          "type": "boolean"
+        },
+        "trading_calendar_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "calendar_source_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "calendar_id",
+        "calendar_source_refs",
+        "classified_timestamp",
+        "context",
+        "next_open_verified",
+        "next_regular_open",
+        "publication_fallback",
+        "session_close",
+        "session_open",
+        "trading_calendar_version"
+      ],
+      "additionalProperties": true
+    },
+    "normalisation_policy_version": {
+      "type": "string"
+    },
+    "permission_envelope": {
+      "type": "object",
+      "description": "Per restricted field name -> permissions. Derived content inherits the most restrictive permissions of its evidence.",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "internal_processing": {
+            "type": "boolean"
+          },
+          "third_party_ai_processing": {
+            "type": "boolean"
+          },
+          "public_display": {
+            "type": "boolean"
+          },
+          "private_display": {
+            "type": "boolean"
+          },
+          "storage": {
+            "type": "boolean"
+          },
+          "retention_or_expiry": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "attribution_requirement": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_permission_policy_version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "attribution_requirement",
+          "internal_processing",
+          "private_display",
+          "public_display",
+          "retention_or_expiry",
+          "source_permission_policy_version",
+          "storage",
+          "third_party_ai_processing"
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "required": [
+    "attributed_claims",
+    "category",
+    "classification_method",
+    "created_at",
+    "entities",
+    "event_id",
+    "event_links",
+    "event_type",
+    "event_version",
+    "evidence",
+    "facts",
+    "lifecycle_status",
+    "market_session",
+    "normalisation_policy_version",
+    "occurrence_date",
+    "occurrence_date_source",
+    "permission_envelope",
+    "priority",
+    "priority_policy_version",
+    "priority_reasons",
+    "schema_version",
+    "secondary_tags",
+    "successor_event_ids",
+    "summary",
+    "taxonomy_version",
+    "timestamps",
+    "unresolved_mentions",
+    "updated_at",
+    "verification_status"
+  ],
+  "additionalProperties": true
+}

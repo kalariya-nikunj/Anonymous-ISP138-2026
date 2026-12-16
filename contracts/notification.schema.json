@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gfac.invalid/contracts/notification.schema.json",
+  "title": "GNDA Notification Outbox record",
+  "x-contract-version": "1.1.0",
+  "type": "object",
+  "properties": {
+    "notification_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "delivery_sequence": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "notification_type": {
+      "enum": [
+        "EVENT_CREATED",
+        "EVENT_MATERIALLY_UPDATED",
+        "VERIFICATION_CHANGED",
+        "EVENT_CORRECTED",
+        "EVENT_DISPUTED",
+        "EVENT_MERGED",
+        "EVENT_SPLIT",
+        "PRIORITY_CHANGED",
+        "PERMISSION_CHANGED",
+        "CONTENT_WITHDRAWN"
+      ]
+    },
+    "event_id": {
+      "type": "string"
+    },
+    "event_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "previous_event_version": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.\\d+\\.\\d+$"
+    }
+  },
+  "required": [
+    "created_at",
+    "delivery_sequence",
+    "event_id",
+    "event_version",
+    "notification_id",
+    "notification_type",
+    "previous_event_version",
+    "reason",
+    "schema_version"
+  ],
+  "additionalProperties": true
+}

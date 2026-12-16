@@ -61,7 +61,7 @@
   - All fixtures validate.
   - The schemas match the doc exactly, and any change bumps the contract version.
   - Aaryan has approved the PR.
-- Implementation status: TODO · Test status: NOT_STARTED · Blockers: none
+- Implementation status: IN_REVIEW 2026-12-16 (`contracts/api.schema.json` with 36 types, `event-document.schema.json`, `notification.schema.json`, synthetic examples; contract 1.1.0. TypeScript generation moved to GNDA-013 in `web/`) · Test status: PASSING (2026-12-16, `uv run pytest`: 43 passed: 12 fixtures valid incl. date-time formats, 7 drift cases rejected, 11 never-LIVE checks, downstream examples valid, unknown optional fields and Event Types tolerated) · Blockers: Aaryan's approval of the PR
 - Requirements: R-OUT-01, R-UI-08
 
 ### GNDA-004: Python project scaffold and config guard
@@ -170,6 +170,7 @@
   - `web/lib/data/`: the typed `DataAdapter` interface from API-CONTRACTS.
   - A `MockAdapter` that serves `contracts/fixtures` plus generated empty, stale and error variants.
   - `GNDA_DATA_SOURCE` selects the adapter, with a production guard.
+  - Generate the TypeScript types into `web/` from `contracts/api.schema.json` with a pinned dev dependency (moved here from GNDA-003). Never hand-copy them.
 - Acceptance criteria:
   - Every mock response has `synthetic: true` and `DEMO`.
   - A production build refuses `mock` unless `PUBLIC_DEMO` is set.
