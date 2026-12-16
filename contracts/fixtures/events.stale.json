@@ -52,7 +52,7 @@
     }
   ],
   "meta": {
-    "contract_version": "1.0.0",
+    "contract_version": "1.1.0",
     "data_state": "STALE",
     "data_source": "MOCK",
     "as_of": "2026-12-15T02:00:00Z",

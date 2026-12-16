@@ -9,3 +9,9 @@ We chose this so that domain data has a single ordered writer. That keeps the de
 - Restrictions are the exception to waiting. An authorised emergency restriction blocks prohibited content from being accessed or processed immediately, through a restriction record checked at the read and processing boundaries. The matching domain changes are still reconciled through the normal writer pipeline.
 - A Review Decision whose target version has changed since it was made is not applied blindly. It is re-checked or returned for review.
 - This partly settles the outbox commit-ordering question: reviews take the writer lease. The spec must still confirm the mechanism for every remaining writer.
+
+## Amendment (2026-12-16, approved proposals P1, P5, P6)
+
+- The writer lease is enforced in the database. A single lease row carries a fencing token. Every domain write transaction locks the row and checks that its token is current, so a stale collector can't commit. Outbox sequence values are assigned inside that check (spec R-OUT-03).
+- Role changes and MFA recovery for privileged accounts are Review Decisions that need a different ADMIN to approve them. The first ADMIN comes from a one-time, audited bootstrap command that refuses to run once an ADMIN exists (spec R-AUTH-03 and R-AUTH-04).
+- Nikunj Kalariya and Aaryan Parmar are the two ADMINs, both with mandatory TOTP MFA.

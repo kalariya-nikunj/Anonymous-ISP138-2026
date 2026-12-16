@@ -8,7 +8,7 @@
 | Collaborators (verified) | kalariya-nikunj (admin), aaryankumarp-hash, aarind-hub |
 | Remote branches (verified after push, 2026-12-16 via `git ls-remote`) | `main`, `Nikunj-Kalariya`, `Aaryan-Parmar` = `573f2e8` (shared context baseline); `Aarin-Doshí` = `840a7db` (untouched); tag `session-01` = `a944b14` |
 | Shared context baseline on main | Pushed 2026-12-16 as the commit after `a944b14` (fast-forward; history preserved). `Nikunj-Kalariya` and `Aaryan-Parmar` fast-forwarded to the same commit. `Aarin-Doshí` untouched |
-| Contract version live | 1.0.0 (doc + fixtures; JSON Schemas pending GNDA-003) |
+| Contract version live | 1.1.0 (doc + fixtures; JSON Schemas pending GNDA-003) |
 | Endpoints real vs mock | All mock |
 | Deployments | None. Production deploy needs approval from both developers recorded here |
 | Production collector host | None |

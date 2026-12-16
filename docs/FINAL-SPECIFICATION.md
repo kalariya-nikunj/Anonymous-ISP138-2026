@@ -1,6 +1,6 @@
 # GNDA final specification (Agent 01)
 
-**Status: v1.0.0.** Confirmed (C) items were approved by the user during grilling Q1–Q21. **Proposed (P) items need the user's approval** before the tickets that depend on them merge.
+**Status: v1.1.0. Fully approved.** Confirmed (C) items come from grilling Q1–Q21. The former proposals P1–P7 were **approved by the user on 2026-12-16**, with the security refinements noted on each row (marked **C\***). No proposed items remain.
 - Version 1.0.0-draft, 2026-12-16.
 - Sources: grilling Q1–Q21 (`.scratch/gnda/grilling-notes.md`, which is normative for detail), ADRs 0001–0022, and the policy drafts in `.scratch/gnda/`.
 
@@ -47,7 +47,7 @@
 | ID | Requirement | St |
 |---|---|---|
 | R-SRC-01 | The registry holds 60 Source Groups (35 international media, 5 Indian media, 20 official). Each group contains Publications with the fields listed in Q6 rule 2 plus the Q3 fields (Media Owner, source type, country, wire affiliations) and the Q20 fields (date convention, default IANA time zone, timestamp precision) | C |
-| R-SRC-02 | The members of each group are named by the team (H-03). Unnamed members are recorded as planned placeholders. Members are never invented or silently dropped | P |
+| R-SRC-02 | The members of each group are named by the team (H-03). Unnamed members are recorded as visible PLANNED placeholders and count as planned, never as registered or operational. Members are never invented or silently dropped (P7) | C* |
 | R-SRC-03 | Access Level is one of OPEN, HEADLINE_AND_LINK, DISCOVERY_ONLY or UNAVAILABLE. Every Publication is provisional and disabled until a human Terms Review approves it. Activating a Publication, or expanding its permissions, needs two-person approval | C |
 | R-SRC-04 | Explicit automation bans are honoured even when RSS exists. Never bypass paywalls, CAPTCHAs, auth, rate limits or robots rules, and never rotate identities. NSE and Bloomberg stay disabled pending written permission | C/X |
 | R-SRC-05 | Credibility Tiers 1–4 are assigned by humans with a justification. Unknown GDELT domains default to Tier 4. A tier grants no collection rights | C |
@@ -102,7 +102,7 @@
 |---|---|---|
 | R-CLS-01 | Taxonomy v1 (A3) has 18 Categories. Each Event has exactly one primary Event Type, and the Category is derived from it. Unknown types go to OTHER_FINANCIAL | C |
 | R-CLS-02 | Priority (HIGH, NORMAL or LOW) comes from the versioned Priority Policy, with stored factors and reasons. Gemini never sets Priority. Priority is never shown as impact | C |
-| R-CLS-03 | Market-move thresholds: major equity indices use 2%. **For other instruments the threshold stays unset in v1.** A move the source reports is recorded only as a fact or Attributed Claim, with no threshold-driven Event Type | P |
+| R-CLS-03 | Market-move thresholds: an initial 2% for **designated** major equity indices (a configurable list in the Priority Policy, subject to historical testing). **For other instruments the threshold stays unset in v1.** A move the source reports is recorded only as a fact or Attributed Claim, with no threshold-driven Event Type (P3) | C* |
 | R-CLS-04 | No GMP in verified facts. No target prices | C |
 
 ## 8. Entities, figures, time (ADR-0012, 0015, 0021)
@@ -133,8 +133,8 @@
 |---|---|---|
 | R-OUT-01 | Event Documents follow A1: JSON Schema 2020-12, semantic versioning starting at 1.0.0, validated before exposure, immutable | C |
 | R-OUT-02 | The Event Document and its outbox rows are written in one transaction. Notification types are as in A1 | C |
-| R-OUT-03 | **Commit ordering:** every domain write comes from the single collector holding the writer lease and commits sequentially. So `delivery_sequence`, a Postgres identity column assigned inside the lease, is commit-ordered. If a second writer is ever added, this must switch to a commit-safe watermark (major review) | P |
-| R-OUT-04 | **Correction mapping (Q2 rule 10):** a Material Correction emits EVENT_CORRECTED, plus VERIFICATION_CHANGED or PRIORITY_CHANGED if either changed. A retraction that invalidates claims emits EVENT_DISPUTED. Spelling-only changes emit nothing | P |
+| R-OUT-03 | **Commit ordering (P1):**<br>• Every domain write comes from the single collector holding the writer lease, and it commits sequentially.<br>• The lease is **enforced in the database**: a single `writer_lease` row holds holder, expiry and a monotonically increasing **fencing token**.<br>• Every domain write transaction locks the lease row (`SELECT … FOR UPDATE`) and checks that its token is current and unexpired. A stale or expired holder's writes are rejected.<br>• Outbox `delivery_sequence` values are assigned inside that check, so they follow commit order.<br>• Adding a second writer requires a commit-safe watermark and a major review | C* |
+| R-OUT-04 | **Correction mapping (Q2 rule 10, P2):** a Material Correction emits EVENT_CORRECTED, plus VERIFICATION_CHANGED or PRIORITY_CHANGED if either changed. A retraction that invalidates claims emits EVENT_DISPUTED. Spelling-only and formatting-only changes emit nothing | C* |
 | R-OUT-05 | Consumers use durable cursors, process each notification at least once and are idempotent per (event_id, version). Tombstones are kept. Snapshots allow resync. Outbox retention is bounded | C |
 | R-OUT-06 | The Permission Envelope is set per restricted field. Derived content inherits the most restrictive permissions of its sources. It is enforced at the service and database boundary | C |
 
@@ -143,7 +143,7 @@
 | ID | Requirement | St |
 |---|---|---|
 | R-DB-01 | Supabase Free Postgres with separate dev and prod projects (or local Postgres for dev). Versioned SQL migrations | C |
-| R-DB-02 | Database roles: `gnda_collector` (domain read/write), `gnda_dashboard` (SELECT on `api_*` views only), `gnda_review_api` (INSERT on `review_decisions` and `emergency_restrictions` only), `gnda_migrator` (DDL). Deny by default, RLS where exposed, no grants to anonymous users | C (names P) |
+| R-DB-02 | Least-privilege database roles (P4): `gnda_collector` (domain read/write), `gnda_dashboard` (SELECT on `api_*` views only), `gnda_review_api` (EXECUTE on the validating submission functions only, with no direct table privileges), `gnda_migrator` (DDL). Deny by default, RLS where exposed, no grants to anonymous users | C* |
 | R-DB-03 | Retention tiers (Q8 rule 3). The Evidence Archive is encrypted and carries a manifest. Storage guardrails trigger at 70, 85 and 95% | C |
 | R-DB-04 | Nightly pg_dump is encrypted with the public key, keeping 7 daily and 4 weekly copies. The private key is held offline (H-12). Restores are tested | C |
 
@@ -158,8 +158,8 @@
 | R-UI-05 | The footer shows the top three Events by Priority, then freshness. The bell panel lists HIGH-priority, corrected, disputed and verification-changed Events, plus newly BLOCKED or SILENT_FEED Connectors | C |
 | R-UI-06 | Mandatory notices: not investment advice, actual coverage, freshness, stale warnings, and what Verification Status, Credibility Tier and Priority each mean | C |
 | R-UI-07 | `/control` has 10 sections, with access set per role | C |
-| R-UI-08 | Every data request goes through Next.js route handlers (`/api/v1`, A9). The browser never queries Postgres or Supabase tables directly. The handlers read only `api_*` views | P |
-| R-UI-09 | A mock adapter returns synthetic data labelled DEMO. It is used only for development or when explicitly configured, and the UI shows the DEMO state | P |
+| R-UI-08 | Every data request goes through Next.js route handlers (`/api/v1`, A9). The browser never queries Postgres or Supabase tables directly. The handlers read only the permission-aware `api_*` views (ADR-0022, P4) | C* |
+| R-UI-09 | A mock adapter returns synthetic data labelled DEMO. It is used only for development or when explicitly configured, and the UI shows the DEMO state (P4) | C* |
 | R-UI-10 | Screenshot-Safe Mode filters content on the server (in the `api_*` views and route handlers) and is read-only | C |
 
 ## 13. Auth, roles, reviews (ADR-0017, 0019)
@@ -168,11 +168,12 @@
 |---|---|---|
 | R-AUTH-01 | Supabase Auth, invite-only. The whole app requires login. The public demo is disabled by default | C |
 | R-AUTH-02 | Roles are VIEWER, REVIEWER and ADMIN, enforced on the server. MFA (TOTP, AAL2) is required for REVIEWER and ADMIN privileged operations. No one can change their own role | C |
-| R-AUTH-03 | Roles are stored in `user_roles`, which is changed only by an ADMIN-proposed Review Decision of type USER_ROLE_CHANGE, approved by a second ADMIN and applied by the collector. The very first ADMIN is set by a migration-time script that is audited | P |
+| R-AUTH-03 | **Role changes (P5):**<br>• `user_roles` is changed only by a USER_ROLE_CHANGE Review Decision that one ADMIN proposes and a **different** ADMIN approves. The collector applies it, and self-approval is rejected in SQL and again in the collector.<br>• **Secure initial bootstrap:** a one-time `gnda bootstrap-admin` command, run by the migrator on a trusted machine, refuses to run if any ADMIN already exists. It writes an audit entry. The first ADMINs must enrol MFA before using any privileged operation | C* |
+| R-AUTH-04 | **Audited account recovery (P5):**<br>• Password reset uses Supabase's invite-only email flow.<br>• An MFA reset or factor removal for a REVIEWER or ADMIN needs an ADMIN_ACCOUNT_RECOVERY Review Decision approved by a different ADMIN.<br>• The affected user's privileged sessions are revoked, and the user must re-enrol MFA before privileged access returns.<br>• Every step is audited. Recovery never changes roles | C* |
 | R-REV-01 | Review Decisions are append-only. The collector applies approved ones under the lease after re-checking them, creates new Event versions, writes outbox rows and adds an audit entry. Applying a decision within 15 minutes is never guaranteed | C |
 | R-REV-02 | Two-person approval (no self-approval) for Publication activation, permission expansion and role changes | C |
-| R-REV-03 | An Emergency Restriction takes effect immediately on the read path, because `api_*` views exclude restricted content. The collector checks restrictions before every fetch and AI call | C (mechanism P) |
-| R-REV-04 | Both developers are ADMIN, as two ADMINs are needed for two-person approval. Professors and TAs are VIEWER | P |
+| R-REV-03 | An Emergency Restriction takes effect immediately on the read path, because `api_*` views exclude restricted content. The collector checks restrictions before every fetch and AI call | C* |
+| R-REV-04 | Nikunj Kalariya and Aaryan Parmar are both ADMIN, as two ADMINs are needed for two-person approval. **MFA (TOTP) is mandatory for both.** Professors and TAs are VIEWER (P6) | C* |
 
 ## 14. Security (ADR-0019; A6, A7)
 
@@ -187,7 +188,7 @@ R-SEC-01 to R-SEC-17 are the 17 rules of Q18, adopted as written (C). They inclu
 - privacy notice;
 - incident runbook.
 
-**Residual-risk owners (P):**
+**Residual-risk owners (P7, approved):**
 - Nikunj: collector host, database, backups, AI and secrets.
 - Aaryan: web app, auth UI, CSP and headers.
 - Both: licensing and Terms Reviews.

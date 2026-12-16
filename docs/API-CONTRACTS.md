@@ -1,4 +1,4 @@
-# GFAC web ↔ GNDA API contract v1.0.0 (frozen 2026-12-16)
+# GFAC web ↔ GNDA API contract v1.1.0 (frozen 2026-12-16; v1.1.0 adds ADMIN_ACCOUNT_RECOVERY)
 
 - **Shared file.** Any change needs a PR approved by both Nikunj and Aaryan. Additive optional fields are a minor bump; anything else is a major bump with a migration note.
 - The machine-readable JSON Schemas and example files in `contracts/` are generated from this document in ticket GNDA-003. Until they exist, this document is authoritative. The synthetic examples are in `contracts/fixtures/*.json`.
@@ -19,7 +19,7 @@ Browser ──HTTPS──► Next.js route handlers /api/v1/* (Aaryan) ──Dat
 type DataState = "LIVE" | "STALE" | "DEMO" | "PLANNED" | "UNAVAILABLE";
 
 interface Meta {
-  contract_version: "1.0.0";
+  contract_version: "1.1.0";
   data_state: DataState;        // MockAdapter: ALWAYS "DEMO"
   data_source: "POSTGRES" | "MOCK";
   as_of: string | null;         // freshest underlying data (UTC)
@@ -243,7 +243,8 @@ type DecisionType =
   | "RESOLVE_CONTRADICTION" | "CLASSIFY_PENDING" | "APPROVE_ENTITY_DIFF"
   // ADMIN only (two-person approval where marked *)
   | "TERMS_REVIEW_RESULT" | "ACTIVATE_PUBLICATION"* | "CHANGE_ACCESS_LEVEL"* | "SET_CREDIBILITY_TIER"
-  | "SET_KEY_ENTITY" | "UPDATE_AI_BUDGET" | "ACTIVATE_POLICY_VERSION" | "USER_ROLE_CHANGE"* | "REACTIVATE_CONNECTOR";
+  | "SET_KEY_ENTITY" | "UPDATE_AI_BUDGET" | "ACTIVATE_POLICY_VERSION" | "USER_ROLE_CHANGE"* | "REACTIVATE_CONNECTOR"
+  | "ADMIN_ACCOUNT_RECOVERY"*;   // added in v1.1.0 (minor, additive): approved P5
 interface SubmitDecision { decision_type: DecisionType; target_ref: string; target_version?: number;
   justification: string;            // required, min 10 chars; min 30 for ADMIN types
   payload: Record<string, unknown>; // per-type schema in contracts/ (GNDA-003)

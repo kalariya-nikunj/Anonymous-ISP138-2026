@@ -1,6 +1,6 @@
 # GNDA system architecture
 
-This describes the v1 architecture. Requirement IDs refer to `docs/FINAL-SPECIFICATION.md`, and items marked **(P)** are proposals that still need approval. Every component runs at ₹0 on free tiers.
+This describes the v1 architecture. Requirement IDs refer to `docs/FINAL-SPECIFICATION.md`, and items marked **(P)** are implementation suggestions, such as module layout and table names, that the owner may refine. Every architectural proposal was approved on 2026-12-16. Every component runs at ₹0 on free tiers.
 
 ## 1. Component view
 
@@ -131,7 +131,7 @@ The `anon` and `authenticated` roles have **no** table grants; that's the deny-b
 ## 6. Notification Outbox (ADR-0014)
 
 - `notification_outbox(delivery_sequence identity, notification_id uuid, type, event_id, event_version, previous_version, reason, schema_version, created_at)`, inserted in the same transaction as `event_documents`.
-- Commit order is safe because the single writer holds the lease and commits sequentially (R-OUT-03, P).
+- Commit order is safe because the single writer holds a database-enforced lease with a fencing token, and every write transaction locks and checks it (R-OUT-03).
 - Consumers keep `consumer_cursors`. The Control Centre monitors lag, failures and retention.
 
 ## 7. Next.js frontend (`web/`, owned by Aaryan)
@@ -156,7 +156,8 @@ The `anon` and `authenticated` roles have **no** table grants; that's the deny-b
 | Identity | Supabase Auth, invite-only (signup disabled). Email + password plus TOTP |
 | Role | `user_roles(user_id, role, granted_by_decision)`, read through `api_me` |
 | Enforcement | Every route handler checks the role. Privileged writes require `aal2`. The DB roles give a second layer of enforcement |
-| Role change | Only through a USER_ROLE_CHANGE Review Decision approved by a second ADMIN and applied by the collector (R-AUTH-03, P) |
+| Role change | Only through a USER_ROLE_CHANGE Review Decision approved by a different ADMIN and applied by the collector. One-time audited `gnda bootstrap-admin` (R-AUTH-03) |
+| Account recovery | An MFA reset for privileged users needs an ADMIN_ACCOUNT_RECOVERY decision approved by a different ADMIN. Sessions are revoked and MFA re-enrolled (R-AUTH-04) |
 
 ## 9. Human Review API and Agent Control Centre
 
