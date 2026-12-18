@@ -75,7 +75,7 @@ Double-entry journal in paise, orders/reservations/fills, stops that can fail to
 |---|---|
 | Ledger, orders, reservations, modelled fills, splits, clone, reset, kill switch, limits, backup/restore, reconcile (`zavix-paper`) | **built, awaiting review** |
 | Read-only practice-book view on the local website | **built** |
-| Placing orders from the website (needs write requests with CSRF protection - decision 0002) | not started |
+| Placing orders from the website (decision 0003: token + origin + JSON checks) | **built, awaiting review** |
 | Automatic mode (tested rule, loss limits, explicit activation per book) | not started - deliberately refused for now |
 | Practice IPO applications and allotment | not started |
 | Tax scenarios and CSV/XLSX/PDF exports | not started (needs verified, versioned tax rules) |

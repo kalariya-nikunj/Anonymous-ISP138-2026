@@ -119,7 +119,7 @@ def analyse_instrument(data: BarsFile, inst: TechInstrument, as_of: datetime, s:
         v.gaps.append(f"{inst.name}: unexplained {g.raw_change_pct}% move on {g.session_date} - averages, range and "
                       "volatility that span it may be misleading")
     if series.actions_applied:
-        v.flags.append("Adjusted for " + ", ".join(f"{a.kind} {a.shares_before}:{a.shares_after} (ex {a.ex_date})"
+        v.flags.append("Adjusted for " + ", ".join(f"{a.kind} ({a.shares_before}→{a.shares_after} shares, ex {a.ex_date})"
                                                    for a in series.actions_applied)
                        + f"; raw last close ₹{last.raw.close}")
     return v

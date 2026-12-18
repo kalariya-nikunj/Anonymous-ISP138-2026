@@ -30,7 +30,7 @@ class PricePoint(BaseModel):
 
 
 class PriceFile(BaseModel):
-    mode: Literal["SYNTHETIC", "MANUAL"]  # never LIVE: we have no permitted live source
+    mode: Literal["SYNTHETIC", "MANUAL", "END OF DAY"]  # never LIVE: no permitted live source yet
     description: str
     prices: list[PricePoint]
 

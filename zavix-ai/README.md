@@ -26,6 +26,7 @@ tests/                  automated tests (all offline)
 web/static/             the local website (prototype.css copied unchanged + app.css/app.js)
 src/zavix/web/          website server and view model (read-only, 127.0.0.1)
 src/zavix/paper/        paper-trading simulator (virtual money; fees and settings in config/paper_fees.toml)
+src/zavix/prices/       real end-of-day NSE/BSE prices from Tej HQ (stored only in data/, never uploaded)
 scripts/                PowerShell demo scripts
 data/                   your local databases and reports (git-ignored, private)
 references/             your original prototype and sketches (read-only, git-ignored)
@@ -309,3 +310,41 @@ Use the sample practice book yourself (amounts in rupees; `--key` is any unique 
 ```
 
 Other commands: `status`, `approve`, `cancel`, `mode`, `kill`, `reset --yes`, `clone`, `reconcile`, `backup`, `restore`. The website's Portfolio page shows the practice books (read-only).
+
+## Real end-of-day prices (Tej HQ)
+
+Real NSE/BSE daily prices (open, high, low, close, volume) and splits/bonuses from Tej HQ's free keyless service, which republishes the exchanges' public daily files. **End of day only** - refreshed about 18:30 IST on trading days - and always labelled END OF DAY, never live. Its terms allow private paper trading and private dashboards; the prices are kept only on this computer (`data\market.db`, `data\market\`) and never uploaded. If Tej HQ is unavailable, stored prices stay in use and show STALE when old.
+
+Fetch prices for chosen NSE symbols, or for your own holdings and watchlist:
+
+```powershell
+.\.venv\Scripts\zavix-prices sync --symbols RELIANCE TCS INFY
+```
+
+```powershell
+.\.venv\Scripts\zavix-prices sync --portfolio-db data\portfolio.db
+```
+
+Write the files the other tools read, then use them (charts shown here):
+
+```powershell
+.\.venv\Scripts\zavix-prices export --symbols RELIANCE TCS INFY
+```
+
+```powershell
+.\.venv\Scripts\zavix-technical report data\market\bars_eod.json
+```
+
+The same two files work with `zavix-risk report --prices data\market\prices_eod.json`, `zavix-paper --bars data\market\bars_eod.json ...`, `zavix-brief run` and `zavix-web` (`--prices` and `--bars`).
+
+## Trading from the website (virtual money)
+
+Approved in [docs/decisions/0003-website-trading-api.md](docs/decisions/0003-website-trading-api.md). Start the site on your own records (or `--demo` for the sample), then open http://127.0.0.1:8765:
+
+```powershell
+.\.venv\Scripts\zavix-web
+```
+
+- **Portfolio page:** add a real holding (ISIN, NSE symbol, sector, quantity, buy price, charges, date - preview first, then save), add or remove watched stocks, and fetch end-of-day prices from Tej HQ.
+- **Trade page:** create a practice book (empty with ₹10,00,000 virtual cash, or a copy of your real holdings), place virtual orders (market, limit, stop-loss, stop-limit, trailing; checked first and confirmed), approve or cancel them, use the kill switch, reset a practice book, and **process the next trading day** once its end-of-day prices are in - orders fill on those prices like an after-market order.
+- Safety: this computer only; every change needs the page's secret token and this site's own origin, so other websites can't change anything; your real-holdings record is never traded; everything is logged and every practice book is reconciled after each change. Start with `--read-only` to turn changes off.

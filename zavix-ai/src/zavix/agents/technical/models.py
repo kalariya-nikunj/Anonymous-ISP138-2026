@@ -72,7 +72,7 @@ class TechInstrument(BaseModel):
 
 
 class BarsFile(BaseModel):
-    mode: Literal["SYNTHETIC", "MANUAL"]
+    mode: Literal["SYNTHETIC", "MANUAL", "END OF DAY"]  # END OF DAY: real daily bars (Tej HQ); never LIVE
     description: str
     instruments: list[TechInstrument]
     bars: list[Bar]

@@ -10,6 +10,21 @@ Checked 18 Dec 2026. Re-check before enabling anything marked "off".
 | `rbi_press` | Reserve Bank of India — https://rbi.org.in/pressreleases_rss.xml | RSS 2.0; title, description (HTML), link, pubDate **without a time zone** (`Fri, 18 Dec 2026 12:40:00`); no guid seen | RBI [website policies](https://www.rbi.org.in/Scripts/Disclaimer.aspx): reproduction allowed accurately with acknowledgement, **but caching, framing and deep links to internal pages need RBI's written permission.** | **Off — blocked.** Needs written RBI permission (or a legal opinion that private, non-displayed use is fine) before enabling. | Fixtures only |
 | `rbi_notifications` | Reserve Bank of India — https://rbi.org.in/notifications_rss.xml | assumed same as press feed (not inspected) | same as above | **Off — blocked** | Fixtures only |
 
+## Market prices: Tej HQ end-of-day (enabled 19 Dec 2026, owner approved)
+
+| Item | Detail |
+|---|---|
+| Source | Tej HQ, https://api.tejhq.dev - keyless endpoints `/v1/ohlcv/{exchange}/{symbol}` and `/v1/actions/{symbol}` only |
+| What it is | Independent project republishing NSE/BSE **public bhavcopy** files. "TejHQ holds no licence from NSE, BSE or NSE Indices." |
+| Mode | **END OF DAY** - refreshed 18:30 IST on trading days, retry 21:30. Never labelled live. |
+| Terms checked | https://tejhq.dev/data-terms (updated 2026-11-26): personal use includes "Paper trading and forward testing" and "Private dashboards ... that only you can access". Showing it to others needs a paid commercial plan. "Publishing or reselling the raw data is not permitted." No SLA on free use. |
+| How we comply | Website and data stay on this computer (127.0.0.1). Real prices are stored only in `data/market.db` and `data/market/` (git-ignored, never uploaded to the public repository). Tests use made-up responses. |
+| Limits respected | Keyless: 500 calls/day, 5 per 10 seconds - the client waits 2.1 s between calls; one sync uses 2 calls per symbol. |
+| Fallback | If Tej HQ fails, stored prices are kept and shown STALE when old; prices can also be given by hand in a MANUAL price file. |
+| Not used | Paid tiers, keys, billing endpoints, sign-up. No personal data is sent. |
+
+Rejected after checking: Moneycontrol (blocks automated access, no public API), TrueData free tier (web apps only, "Workspace plans do not include any API access"), Yahoo Finance (terms forbid automated access), Groww/Zerodha live data (paid). Live prices later: the owner's own broker API (e.g. Kotak Neo or 5paisa state free streaming) - needs a new approval.
+
 ## Portfolio inputs
 
 | Input | Mode | Purpose | Where | Fallback |

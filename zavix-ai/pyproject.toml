@@ -28,6 +28,7 @@ zavix-ipo = "zavix.agents.ipo.cli:main"
 zavix-ask = "zavix.agents.assistant.cli:main"
 zavix-web = "zavix.web.cli:main"
 zavix-paper = "zavix.paper.cli:main"
+zavix-prices = "zavix.prices.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

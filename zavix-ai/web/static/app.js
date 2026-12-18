@@ -1,9 +1,12 @@
-/* Zavix AI local site. Read-only: it fetches reviewed, pre-formatted data from this computer's server and shows it.
+/* Zavix AI local site. Reads reviewed, pre-formatted data from this computer's server and shows it. Changes
+   (decision 0003: real holdings, watchlist, VIRTUAL practice orders) go through post(), which sends the page's
+   secret token; every change is confirmed on screen first. No order ever reaches a broker.
    Safety: every value is inserted as text (never as HTML); no inline handlers; nothing is stored in the browser. */
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const state = { page: "dashboard", tab: "changes", ipoFilter: "All", chartId: null, cache: {} };
+const state = { page: "dashboard", tab: "changes", ipoFilter: "All", chartId: null, cache: {}, token: null,
+  canWrite: false, book: null };
 
 /* ---------- tiny DOM builder: h("div", {class: "x"}, "text", child) ---------- */
 function h(tag, attrs, ...kids) {
@@ -29,6 +32,35 @@ async function api(path) {
   if (!path.startsWith("/api/ask")) state.cache[path] = data;
   return data;
 }
+
+async function post(path, body) {
+  if (!state.token) throw new Error("this site was started read-only");
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Zavix-Token": state.token,
+    Accept: "application/json" }, body: JSON.stringify(body) });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  state.cache = {};  // everything may have changed
+  return data;
+}
+
+const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
+
+function confirmBox(title, lines, okLabel, onOk) {
+  const ok = h("button", { class: "glass-btn" }, okLabel);
+  const cancel = h("button", { class: "glass-btn secondary" }, "Cancel");
+  const body = h("div", {}, lines.map((l) => h("p", {}, l)), h("div", { class: "btns" }, ok, cancel));
+  ok.addEventListener("click", async () => {
+    ok.disabled = true;
+    try { await onOk(); $("modal").classList.remove("open"); } catch (e) { toast(e.message); ok.disabled = false; }
+  });
+  cancel.addEventListener("click", () => $("modal").classList.remove("open"));
+  openModal(title, body);
+}
+
+const field = (label, input, hint) => h("label", { class: "form-group" }, h("span", { class: "muted" }, label), input, hint ? h("small", { class: "muted" }, hint) : null);
+const input = (attrs) => h("input", Object.assign({ class: "form-control" }, attrs));
+const select = (options, value) => h("select", { class: "form-control" },
+  options.map(([v, t]) => h("option", { value: v, selected: v === value ? "selected" : null }, t)));
 
 function toast(msg) {
   const t = $("toastBox");
@@ -211,15 +243,163 @@ async function portfolioPage(ws) {
   ws.append(head("Risk warnings"));
   ws.append(p.breaches.length ? list(p.breaches) : empty("Within all limits of your risk profile."));
   ws.append(head("Watchlist", "Tracked only - no quantity and no weight in any total."));
-  ws.append(p.watchlist.length ? list(p.watchlist.map((w) => `${w.name} · ${w.sector}`)) : empty("Empty."));
+  ws.append(p.watchlist.length ? h("ul", { class: "plain-list" }, p.watchlist.map((w) => h("li", {}, `${w.name} · ${w.sector} `,
+    state.canWrite ? h("button", { class: "glass-btn secondary small", onclick: () => confirmBox("Remove from watchlist",
+      [w.name], "Remove", async () => { toast((await post("/api/watchlist/remove", { instrument_id: w.id })).message); render(); }) }, "Remove") : null)))
+    : empty("Empty."));
   ws.append(head("Gaps"));
   ws.append(p.gaps.length ? list(p.gaps) : empty("None."));
   await practiceBooks(ws);
 }
 
+async function holdingsForms(ws) {
+  if (!state.canWrite) return;
+  const meta = await api("/api/books");
+  ws.append(head("Add a real holding", "From your contract note or Demat statement. Saved only on this computer, in your real-holdings record (never traded here)."));
+  const f = {
+    isin: input({ placeholder: "e.g. INE002A01018", maxlength: "12" }), symbol: input({ placeholder: "e.g. RELIANCE", maxlength: "30" }),
+    name: input({ placeholder: "Company name", maxlength: "80" }),
+    sector: select([["", "Sector unknown"], ...meta.sectors.map((x) => [x.id, x.label])], ""),
+    qty: input({ inputmode: "numeric", placeholder: "Shares" }), price: input({ inputmode: "decimal", placeholder: "₹ per share" }),
+    fees: input({ inputmode: "decimal", placeholder: "₹ total, optional" }), date: input({ type: "date" }),
+  };
+  const body = (preview) => ({ preview, instrument: { isin: f.isin.value, nse_symbol: f.symbol.value, name: f.name.value, sector: f.sector.value },
+    lot: { quantity: f.qty.value, price: f.price.value, fees: f.fees.value || "0", acquired_on: f.date.value } });
+  const go = h("button", { class: "glass-btn" }, "Check and save…");
+  go.addEventListener("click", async () => {
+    try {
+      const pv = await post("/api/holdings", body(true));
+      confirmBox("Save this real holding?", [pv.message, pv.new_company ? "New company - it will be added with the ISIN, symbol and sector you typed." : "Company already known."],
+        "Save", async () => { toast((await post("/api/holdings", body(false))).message); render(); });
+    } catch (e) { toast(e.message); }
+  });
+  ws.append(h("div", { class: "liquid-subcard card form-grid" }, field("ISIN", f.isin), field("NSE symbol", f.symbol), field("Name", f.name),
+    field("Sector", f.sector, "Used to match news notes; leave unknown if unsure"), field("Quantity", f.qty), field("Buy price", f.price),
+    field("Charges", f.fees), field("Purchase date", f.date), h("div", { class: "btns" }, go)));
+
+  ws.append(head("Watch a stock", "Tracked only - no quantity, no weight in any total."));
+  const w = { isin: input({ placeholder: "ISIN", maxlength: "12" }), symbol: input({ placeholder: "NSE symbol", maxlength: "30" }), name: input({ placeholder: "Name", maxlength: "80" }) };
+  const add = h("button", { class: "glass-btn secondary" }, "Add to watchlist");
+  add.addEventListener("click", async () => {
+    try { toast((await post("/api/watchlist", { isin: w.isin.value, nse_symbol: w.symbol.value, name: w.name.value })).message); render(); } catch (e) { toast(e.message); }
+  });
+  ws.append(h("div", { class: "liquid-subcard card form-grid" }, field("ISIN", w.isin), field("NSE symbol", w.symbol), field("Name", w.name), h("div", { class: "btns" }, add)));
+
+  if (!meta.demo) {
+    const sync = h("button", { class: "glass-btn secondary" }, "Fetch end-of-day prices (Tej HQ)");
+    sync.addEventListener("click", async () => {
+      sync.disabled = true; sync.textContent = "Fetching… (about 4 seconds per stock)";
+      try { const r = await post("/api/prices/sync", {}); openModal("Prices synced", list(r.log)); render(); } catch (e) { toast(e.message); sync.disabled = false; }
+    });
+    ws.append(head("Prices", `Latest stored trading day: ${meta.latest_prices} (END OF DAY, not live; new prices arrive after about 18:30 IST).`), sync);
+  }
+}
+
+/* ---------- Trade page: VIRTUAL practice orders ---------- */
+async function tradePage(ws) {
+  if (!state.canWrite) { ws.append(head("Trade"), empty("This site was started read-only (--read-only).")); return; }
+  const meta = await api("/api/books");
+  const books = meta.books.filter((b) => b.kind !== "manual" && b.replay_date);
+  ws.append(head("Practice trading (virtual money)", `Orders are virtual and fill on END OF DAY prices (latest stored day ${meta.latest_prices}). Nothing reaches a broker.`));
+  ws.append(newBookCard(meta));
+  if (!books.length) { ws.append(empty("No practice book yet - create one above.")); return; }
+  if (!state.book || !books.some((b) => b.book === state.book)) state.book = books[0].book;
+  ws.append(chips(books.map((b) => b.book), state.book, (b) => { state.book = b; render(); }));
+  const d = await api("/api/orders?book=" + encodeURIComponent(state.book));
+  const s = d.summary;
+  ws.append(summary([["Book", s.book], ["Replay date", s.replay_date], ["Value (" + meta.prices_mode + ")", s.value], ["Free cash", s.cash],
+    ["Set aside", s.reserved], ["Mode", s.mode], ["Kill switch", s.kill_switch ? "ON" : "off", s.kill_switch ? "down" : "up"],
+    ["Books balance", s.reconciled ? "yes" : "NO", s.reconciled ? "up" : "down"]]));
+  if (!s.reconciled) ws.append(list(s.problems));
+
+  const process = h("button", { class: "glass-btn" }, d.days_waiting ? `Process next trading day (${d.days_waiting} waiting)` : "Process new prices");
+  process.addEventListener("click", async () => {
+    try { const r = await post("/api/paper/process", { book_id: s.book }); openModal(r.message, r.log.length ? list(r.log) : empty("No fills or events that day.")); render(); }
+    catch (e) { toast(e.message); }
+  });
+  const kill = h("button", { class: "glass-btn secondary" }, s.kill_switch ? "Turn kill switch off" : "Kill switch: cancel all orders");
+  kill.addEventListener("click", () => confirmBox(s.kill_switch ? "Turn the kill switch off?" : "Cancel every open order and block new ones?", [s.book],
+    s.kill_switch ? "Turn off" : "Kill switch ON", async () => { toast((await post("/api/paper/kill-switch", { book_id: s.book, on: !s.kill_switch })).message); render(); }));
+  const reset = h("button", { class: "glass-btn secondary" }, "Reset this book…");
+  reset.addEventListener("click", () => {
+    const typed = input({ placeholder: s.book });
+    const ok = h("button", { class: "glass-btn" }, "Reset");
+    ok.addEventListener("click", async () => {
+      try { toast((await post("/api/paper/reset", { book_id: s.book, confirm: typed.value })).message); $("modal").classList.remove("open"); render(); } catch (e) { toast(e.message); }
+    });
+    openModal("Reset " + s.book + "?", h("div", {}, h("p", {}, "All positions and open orders of this practice book are cleared and it starts again with its virtual cash. History is kept. Type the book name to confirm."), typed, h("div", { class: "btns" }, ok)));
+  });
+  ws.append(h("div", { class: "btns" }, process, kill, s.book.startsWith("PAPER") ? reset : null));
+
+  ws.append(await orderTicket(s));
+  ws.append(head("Positions"));
+  ws.append(d.positions.length ? table(["Instrument", "Units", "Set aside", "Last close", "Value"],
+    d.positions.map((r) => [r.instrument, String(r.units), String(r.reserved), r.price, h("span", { class: "num" }, r.value)])) : empty("No positions."));
+  ws.append(head("Orders"));
+  ws.append(d.orders.length ? h("div", { class: "trade-list" }, d.orders.map((o) => h("div", { class: "liquid-subcard trade-row" },
+    h("div", { class: "row-body" }, h("strong", {}, `#${o.order_id} ${o.side.toUpperCase()} ${o.qty} ${o.instrument_id} · ${o.type}` +
+      (o.limit ? ` · limit ${o.limit}` : "") + (o.trigger ? ` · trigger ${o.trigger}` : "") + (o.trail_pct ? ` · trail ${o.trail_pct}%` : "") + ` · ${o.validity}`),
+      h("div", { class: "muted" }, `${o.status} · ${o.filled_qty} filled` + (o.reason ? " · " + o.reason : ""))),
+    h("div", { class: "btns" },
+      o.status === "pending_approval" ? h("button", { class: "glass-btn small", onclick: () => orderAction(s.book, o.order_id, "approve") }, "Approve") : null,
+      ["open", "triggered", "partially_filled", "pending_approval"].includes(o.status)
+        ? h("button", { class: "glass-btn secondary small", onclick: () => orderAction(s.book, o.order_id, "cancel") }, "Cancel") : null)))) : empty("No orders yet."));
+  ws.append(head("Fills", "MODELLED from daily bars - not real executions."));
+  ws.append(d.fills.length ? list(d.fills.map((f) => `${f.date} · order ${f.order}: ${f.qty} @ ${f.price} (fees ${f.fees}) · ${f.note}`)) : empty("No fills yet."));
+}
+
+async function orderAction(book, id, action) {
+  try { toast((await post(`/api/paper/orders/${id}/${action}`, { book_id: book })).message); render(); } catch (e) { toast(e.message); }
+}
+
+function newBookCard(meta) {
+  const kind = select([["paper", "Empty practice book"], ["clone", "Copy of my real holdings"]], "paper");
+  const cash = input({ inputmode: "decimal", value: meta.default_cash });
+  const name = input({ placeholder: "Name (optional)", maxlength: "60" });
+  const make = h("button", { class: "glass-btn secondary" }, "Create practice book");
+  make.addEventListener("click", () => confirmBox("Create a practice book?", [`${kind.selectedOptions[0].textContent} with ₹${cash.value || 0} virtual cash.`,
+    "Virtual money only. A copy takes your real holdings once, at your real cost; your real record is never changed."],
+    "Create", async () => { const r = await post("/api/paper/books", { kind: kind.value, cash_rupees: cash.value, name: name.value }); state.book = r.book; toast(r.message); render(); }));
+  return h("div", { class: "liquid-subcard card form-grid" }, field("Type", kind), field("Virtual cash (₹)", cash), field("Name", name), h("div", { class: "btns" }, make));
+}
+
+async function orderTicket(s) {
+  const inst = await api("/api/instruments");
+  const priced = inst.items.filter((x) => x.has_prices);
+  const box = h("div", { class: "liquid-subcard card" });
+  box.append(h("h3", {}, "New virtual order"));
+  if (!priced.length) { box.append(empty("No instruments with stored prices yet. Add holdings or watched stocks and fetch prices.")); return box; }
+  const o = {
+    instrument: select(priced.map((x) => [x.id, `${x.symbol || x.id} · ${x.name} · ${x.last_close}`]), priced[0].id),
+    side: select([["buy", "Buy"], ["sell", "Sell"]], "buy"),
+    type: select([["market", "Market"], ["limit", "Limit"], ["stop", "Stop-loss"], ["stop_limit", "Stop-limit"], ["trailing", "Trailing stop (sell)"]], "market"),
+    qty: input({ inputmode: "numeric", placeholder: "Shares" }), limit: input({ inputmode: "decimal", placeholder: "₹" }),
+    trigger: input({ inputmode: "decimal", placeholder: "₹" }), trail: input({ inputmode: "decimal", placeholder: "%" }),
+    validity: select([["day", "Day"], ["gtc", "Until cancelled"]], "day"),
+  };
+  let key = newKey();
+  const body = () => ({ book_id: s.book, request_key: key, instrument_id: o.instrument.value, side: o.side.value, type: o.type.value, qty: o.qty.value,
+    limit_rupees: o.limit.value, trigger_rupees: o.trigger.value, trail_pct: o.trail.value, validity: o.validity.value });
+  const check = h("button", { class: "glass-btn" }, "Check order…");
+  check.addEventListener("click", async () => {
+    try {
+      const pv = await post("/api/paper/orders/preview", body());
+      if (!pv.ok) { toast(pv.message); return; }
+      const label = `${o.side.value.toUpperCase()} ${o.qty.value} ${o.instrument.selectedOptions[0].textContent.split(" · ")[0]} · ${o.type.selectedOptions[0].textContent}`;
+      confirmBox("Place this VIRTUAL order?", [label, pv.message], "Place order", async () => {
+        const r = await post("/api/paper/orders", body()); key = newKey(); toast(r.message); render();
+      });
+    } catch (e) { toast(e.message); }
+  });
+  box.append(h("div", { class: "form-grid" }, field("Stock", o.instrument), field("Side", o.side), field("Type", o.type), field("Quantity", o.qty),
+    field("Limit price", o.limit, "limit / stop-limit"), field("Trigger price", o.trigger, "stop-loss / stop-limit"), field("Trail %", o.trail, "trailing stop"),
+    field("Valid", o.validity)), h("div", { class: "btns" }, check));
+  return box;
+}
+
 async function practiceBooks(ws) {
   const d = await api("/api/paper");
-  ws.append(head("Practice books (virtual money)", "Paper trading only - no real orders. Fills are modelled from daily bars. Place orders with zavix-paper."));
+  ws.append(head("Practice books (virtual money)", "Virtual money only - no real orders. Fills are modelled from daily bars. Place orders on the Trade page."));
   if (!d.available || !d.books.length) { ws.append(empty("No practice books yet. Run: .\\.venv\\Scripts\\zavix-paper demo")); return; }
   for (const b of d.books) {
     ws.append(summary([["Book", `${b.book} (${b.kind})`], ["Replay date", b.replay_date], ["Value (" + d.prices + ")", b.value],
@@ -340,7 +520,8 @@ function renderAnswer(text) {
 }
 
 /* ---------- routing, search, controls ---------- */
-const PAGES = { dashboard, market: marketPage, portfolio: portfolioPage, assistant: assistantPage };
+const PAGES = { dashboard, market: marketPage, portfolio: async (ws) => { await portfolioPage(ws); await holdingsForms(ws); },
+  trade: tradePage, assistant: assistantPage };
 
 async function render() {
   document.querySelectorAll(".nav-link").forEach((b) => b.classList.toggle("active", b.dataset.page === state.page));
@@ -403,7 +584,10 @@ function init() {
   $("modalClose").addEventListener("click", () => $("modal").classList.remove("open"));
   $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").classList.remove("open"); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("modal").classList.remove("open"); });
-  loadShell().then(render).then(setupSearch).catch((e) => toast("Could not reach the local server: " + e.message));
+  fetch("/api/session", { headers: { Accept: "application/json" } }).then((r) => r.json())
+    .then((sess) => { state.token = sess.token; state.canWrite = !!sess.can_write; })
+    .then(loadShell).then(render).then(setupSearch)
+    .catch((e) => toast("Could not reach the local server: " + e.message));
 }
 
 document.addEventListener("DOMContentLoaded", init);

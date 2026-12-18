@@ -100,8 +100,8 @@ def build_series(data: BarsFile, instrument_id: str, as_of: datetime, s: Setting
         adjusted = change_pct(cur.close, prev.close)
         action = next((a for a in actions if a.ex_date == cur.session_date), None)
         if action:
-            ratio = f"{action.shares_before}:{action.shares_after}"
-            note = (f"recorded {action.kind} {ratio} - raw {raw}% but adjusted {adjusted}%: "
+            ratio = f"{action.shares_before}→{action.shares_after}"  # share counts, e.g. a 1:1 bonus is 1→2
+            note = (f"recorded {action.kind} ({ratio} shares) - raw {raw}% but adjusted {adjusted}%: "
                     + ("not a collapse" if abs(adjusted) < s.big_move_pct else "a large real move as well"))
             series.gaps.append(Gap(cur.session_date, raw, adjusted, "corporate_action", note, ratio=ratio))
             continue

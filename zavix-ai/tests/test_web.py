@@ -165,10 +165,11 @@ def test_static_files_and_api_are_served_with_the_right_types(server):
     assert json.loads(body)["kpis"]["value"] == "₹93,938.84"
 
 
-@pytest.mark.parametrize("method", ["POST", "PUT", "DELETE", "PATCH"])
-def test_the_site_is_read_only(server, method):
+@pytest.mark.parametrize("method, status", [("POST", 403), ("PUT", 405), ("DELETE", 405), ("PATCH", 405)])
+def test_changes_without_the_page_token_are_refused(server, method, status):
+    """A bare POST (no Origin, no token, no JSON) is refused; other methods are never accepted (decision 0003)."""
     r, _ = request(server, method, "/api/overview")
-    assert r.status == 405
+    assert r.status == status
 
 
 def test_requests_for_another_host_name_are_refused(server):
@@ -200,8 +201,10 @@ def test_page_has_no_inline_scripts_or_handlers_and_no_outside_resources():
 def test_script_never_inserts_html_or_stores_anything():
     js = (STATIC / "app.js").read_text(encoding="utf-8")
     for forbidden in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "localStorage",
-                      "sessionStorage", "document.cookie", 'method: "POST"'):
+                      "sessionStorage", "document.cookie"):
         assert forbidden not in js, forbidden
+    # Changes (decision 0003) go out in exactly one place, which always sends the page token.
+    assert js.count('method: "POST"') == 1 and '"X-Zavix-Token": state.token' in js
 
 
 def test_design_is_the_prototype_stylesheet_unchanged():

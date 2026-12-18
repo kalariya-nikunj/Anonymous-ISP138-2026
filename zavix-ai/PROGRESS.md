@@ -406,6 +406,64 @@ My first version applied size limits to **sells** too, so a position already abo
 
 Owner's choice: website order entry (with CSRF protection), tax scenarios and exports, or a permitted real price source.
 
+## Session 14 · 19 Dec 2026 · Owner's final goal, data-source research, real end-of-day prices
+
+### Owner's goal and decisions
+
+- Goal: enter real Demat holdings, practise buying/selling with virtual money on market prices like Zerodha/Groww, analyse, then act in the real account. Standing rule: **ask before creating any API** (saved to memory).
+- Research (official pages only, ~25 sources): no free, legitimate live NSE feed exists without a broker account. Free live streaming is stated by Fyers (Standard), Kotak Neo and 5paisa (account needed); Groww and Zerodha charge for live data. Moneycontrol blocks automated access; TrueData's free tier has no API; Yahoo's terms forbid automated access. Course-repo tools reviewed (Gitleaks, FastAPI, Hugging Face Indic translation models, GitHub Student Pack and others).
+- Owner chose **end-of-day prices now, a Demat/broker live feed later**, and approved connecting **Tej HQ** (keyless, read-only) after its terms were checked.
+
+### Completed
+
+- `src/zavix/prices/`: Tej HQ client (HTTPS to api.tejhq.dev only, timeout, size cap, 2.1 s between calls for the 5-per-10-seconds limit, symbol check before any request, exact Decimals), local store `data/market.db` with sync runs, corrections counted, failures recorded with stored data kept, split/bonus conversion (face value 10→2 = 1→5 shares; bonus a:b = a new per b held; unclear records flagged, never guessed), export to the Agent 03 price file and the Agent 06/simulator bars file labelled END OF DAY. `zavix-prices sync | status | export`.
+- Price and bars files now accept mode END OF DAY (still never LIVE). Split/bonus wording changed to share counts ("1→2 shares") so a 1:1 bonus is not shown as "1:2".
+- Real fetch (19 Dec): RELIANCE, TCS, INFY - 272 trading days each up to 18 Dec 2026, 6 requests used. The chart agent runs on the real bars. Real prices stay in `data/` (git-ignored) because Tej HQ's terms forbid publishing raw data.
+
+### Problems found and fixed
+
+- JSON drops trailing zeros (101.70 arrives as 101.7), which could fake a "correction"; prices are now stored in a fixed two-decimal form.
+- Old bonuses (2014-2024) were listed as "Adjusted for" although they were before the fetched history; only actions inside the history are exported now.
+
+### Tests run
+
+`.\.venv\Scripts\python -m pytest` → **380 passed** (18 new, all with made-up responses): exact decimals, only the documented endpoints and host, rate-limit spacing, bad symbols refused before any request, unexpected answers rejected, first sync and repeat sync, corrections counted, failure keeps stored prices and shows STALE, export loads in Agents 03/06 and the simulator, split/bonus conversion and flagging.
+
+### Known gaps
+
+- End of day only: no intraday or live prices until a broker data API is approved.
+- No scheduled evening sync (Windows Task Scheduler needs approval); run `zavix-prices sync` by hand.
+- Website still read-only: entering holdings and placing virtual orders from the website needs a new local API (owner's approval required first).
+- Real holdings not entered yet; sector labels for real companies must be added by hand.
+
+### Next milestone
+
+Owner's choice. Likely: (1) website forms for real holdings and virtual buy/sell (needs API approval), (2) evening auto-sync, (3) live data via the owner's broker.
+
+## Session 15 · 19 Dec 2026 · Website trading API (decision 0003, owner approved)
+
+### Approval
+
+Proposal written first ([docs/decisions/0003-website-trading-api.md](docs/decisions/0003-website-trading-api.md)); the owner approved all ten write endpoints, Python's built-in server (no FastAPI) and ₹10,00,000 starting virtual cash.
+
+### Completed
+
+- `src/zavix/web/actions.py`: real holdings (preview, then save; ISIN check digit, symbol clash, whole shares, no future dates), watchlist add/remove, new practice book or clone, order preview on a throw-away copy of the database, place / approve / cancel, process **one trading day per click**, kill switch, reset (exact name required), Tej HQ price sync (real mode only). One change at a time; every change audited in `web_audit`; practice books reconciled after each change; the briefing is rebuilt after holdings or watchlist changes.
+- Server: POST only, with this site's Origin, JSON content type, a 32 KB body cap and a secret token that is new on every start (constant-time comparison). Bodies are read before refusing so refusals arrive cleanly on Windows. PUT/DELETE/PATCH/OPTIONS refused. `--read-only` turns all changes off.
+- Website: new **Trade** page (practice books, order ticket with check-then-confirm, orders with Approve/Cancel, positions, fills, process-next-day, kill switch, reset), and on the Portfolio page forms to add real holdings, watch stocks and fetch prices. `zavix-web` without `--demo` now uses `data\portfolio.db` and the Tej HQ price files.
+- Checked in the browser on the demo: a virtual buy of 5 shares was checked (₹12,316.60 set aside), placed, and filled at ₹2,342.80 on the next processed day; no console errors.
+
+### Tests run
+
+`.\.venv\Scripts\python -m pytest` → **418 passed** (38 new): missing or wrong token, no or foreign Origin, another port, form or text content types, foreign Host, oversized and broken bodies all refused with nothing written; read-only start refuses writes; preview writes nothing; double click = one order; one day per process; approve/cancel/kill switch; manual book never touched; reset needs the exact name; bad orders and bad holdings refused with plain reasons; holdings saved exactly in paise; watchlist add/remove; demo refuses price sync; every write audited.
+
+### Known gaps
+
+- End-of-day prices only, so orders fill one trading day later (like after-market orders); live prices still need a broker API approval.
+- Holdings can be added, not edited or deleted, from the website (corrections later).
+- The demo database (`data\demo\portfolio_sample.db`) now holds the browser-test order; reset PAPER-1 on the Trade page to start clean.
+- Not uploaded to GitHub yet.
+
 ---
 
 ### Known gaps

@@ -144,7 +144,7 @@ def portfolio(b: Briefing) -> dict:
         "profile_description": r.profile.description, "rows": rows,
         "sectors": [{"sector": "Unknown" if s == "UNKNOWN" else s, "weight": f"{w}%", "width": str(w)}
                     for s, w in r.sector_weights.items()],
-        "breaches": r.breaches, "watchlist": [{"name": w.name, "sector": w.sector} for w in r.watchlist],
+        "breaches": r.breaches, "watchlist": [{"name": w.name, "sector": w.sector, "id": w.instrument_id} for w in r.watchlist],
         "gaps": r.gaps,
     }
 
