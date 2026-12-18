@@ -1,0 +1,11 @@
+{
+  "mode": "FIXTURE",
+  "description": "[FIXTURE] Fed holds rates; no timestamped consensus and no yield or currency data (blueprint example)",
+  "default_as_of": "2026-12-18T01:30:00Z",
+  "checked_drivers": ["crude_oil", "us_policy_rate", "rbi_policy_rate", "usd_inr"],
+  "signals": [
+    {"signal_id": "FX-FED-1", "driver": "us_policy_rate", "observed_at": "2026-12-17T19:05:00Z",
+     "source_type": "official", "evidence_ids": ["EV-000003/v2"],
+     "description": "FOMC statement from Agent 01 fixture night", "decision": "hold"}
+  ]
+}

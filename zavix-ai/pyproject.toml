@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "zavix"
+version = "0.1.0"
+description = "Zavix AI - private research and virtual-trading practice platform (local, Rs 0 spend)"
+requires-python = ">=3.13"
+dependencies = [
+    "pydantic>=2.8,<3",
+    "defusedxml>=0.7.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+zavix-events = "zavix.agents.event_intel.cli:main"
+zavix-impact = "zavix.agents.india_impact.cli:main"
+zavix-portfolio = "zavix.portfolio.cli:main"
+zavix-risk = "zavix.agents.portfolio_risk.cli:main"
+zavix-review = "zavix.agents.evidence_review.cli:main"
+zavix-brief = "zavix.briefing.cli:main"
+zavix-fundamentals = "zavix.agents.company_fund.cli:main"
+zavix-technical = "zavix.agents.technical.cli:main"
+zavix-ipo = "zavix.agents.ipo.cli:main"
+zavix-ask = "zavix.agents.assistant.cli:main"
+zavix-web = "zavix.web.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

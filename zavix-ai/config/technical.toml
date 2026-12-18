@@ -1,0 +1,11 @@
+# Agent 06 - technical analysis settings. Computed descriptions of past prices, never forecasts.
+
+big_move_pct = "20"              # a one-day raw move at least this large must be explained
+split_ratio_tolerance_pct = "2"  # how close a drop must be to 1/2, 1/3, 1/4, 1/5, 1/10 to "look like" a split
+unusual_volume_ratio = "2"       # volume at least this many times the prior 20-day average
+volatility_window = 20           # daily returns used for volatility
+atr_window = 14
+rsi_window = 14                  # simple-average RSI (Cutler), documented in indicators.py
+pivot_window = 5                 # a swing high/low must beat this many bars on each side
+level_lookback = 120             # bars searched for support/resistance
+year_bars = 252                  # trading days in a "52-week" range

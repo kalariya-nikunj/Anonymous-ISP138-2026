@@ -1,0 +1,90 @@
+# Agent 01 - sources the Global Event Intelligence collector knows about.
+# See docs/DATA_PERMISSIONS.md for the usage conditions behind each setting.
+# live_enabled = false means the collector will never contact this URL, even with --live.
+# Turning a source on is the owner's decision, after re-checking its terms.
+
+[[source]]
+id = "fed_press_all"
+name = "Federal Reserve Board - all press releases"
+publisher = "Federal Reserve Board"
+region = "US"
+url = "https://www.federalreserve.gov/feeds/press_all.xml"
+live_enabled = true
+live_note = "Public domain with citation (enabled by owner 18 Dec 2026)."
+naive_time_zone = ""   # Fed dates include GMT; a date without a zone is treated as invalid
+
+[[source]]
+id = "fed_press_monetary"
+name = "Federal Reserve Board - monetary policy press releases"
+publisher = "Federal Reserve Board"
+region = "US"
+url = "https://www.federalreserve.gov/feeds/press_monetary.xml"
+live_enabled = true
+live_note = "Public domain with citation (enabled by owner 18 Dec 2026)."
+naive_time_zone = ""
+
+[[source]]
+id = "rbi_press"
+name = "Reserve Bank of India - press releases"
+publisher = "Reserve Bank of India"
+region = "India"
+url = "https://rbi.org.in/pressreleases_rss.xml"
+live_enabled = false
+live_note = "BLOCKED: RBI website policy requires written permission for caching and deep links."
+naive_time_zone = "IST"  # RBI pubDate has no zone; assume IST and flag each item
+
+[[source]]
+id = "rbi_notifications"
+name = "Reserve Bank of India - notifications"
+publisher = "Reserve Bank of India"
+region = "India"
+url = "https://rbi.org.in/notifications_rss.xml"
+live_enabled = false
+live_note = "BLOCKED: RBI website policy requires written permission for caching and deep links."
+naive_time_zone = "IST"
+
+[[source]]
+id = "ecb_press"
+name = "European Central Bank - press releases, speeches, press conferences"
+publisher = "European Central Bank"
+region = "Euro area"
+url = "https://www.ecb.europa.eu/rss/press.html"
+live_enabled = true
+live_note = "Free use with citation to the ECB (enabled by owner 18 Dec 2026). robots.txt Crawl-delay 5s."
+naive_time_zone = ""
+
+[[source]]
+id = "sebi_all"
+name = "SEBI - press releases, circulars and orders (mixed feed)"
+publisher = "Securities and Exchange Board of India"
+region = "India"
+url = "https://www.sebi.gov.in/sebirss.xml"
+live_enabled = false
+live_note = "HOLD: SEBI website policy not found yet. Dates are date-only."
+naive_time_zone = "IST"
+
+[[source]]
+id = "fda_press"
+name = "US FDA - press releases"
+publisher = "US Food and Drug Administration"
+region = "US"
+url = "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml"
+live_enabled = false
+live_note = "OFF: content is free to use, but fda.gov bot protection refused our client. Manual reading only."
+naive_time_zone = ""
+
+[coverage]
+# Shown in every digest so missing coverage is never invisible.
+not_covered = [
+  "Bank of Japan (no feed found), People's Bank of China, Bank of England",
+  "Government of India releases (PIB blocks automated access; Finance Ministry, Union Budget)",
+  "NSE/BSE company filings (sites block automated access; terms not yet checked)",
+  "OPEC (site blocks automated access), US EIA (robots.txt disallows its feeds), US FDA (bot protection)",
+  "Crude oil, USD/INR, bond yields and global index levels",
+  "Geopolitical and conflict reporting",
+  "FII/DII flow data",
+  "Media outlets from the owner's reference lists (Indian and global) - none enabled; see docs/MEDIA_SOURCES.md",
+]
+
+# Optional per source: kind = "official" (default), "media" or "aggregator".
+# Media/aggregator items are shown as "MEDIA REPORT - unconfirmed" until an official source carries them.

@@ -1,0 +1,15 @@
+# Agent 05 - when is a change "material"? Plain thresholds you can edit. Not advice.
+
+[company]
+revenue_yoy_pct = "15"          # flag revenue growth or decline of at least this much year on year
+net_profit_yoy_pct = "20"       # flag net profit change of at least this much year on year
+margin_change_bps = 200         # flag an EBITDA margin move of at least this many basis points (100 bps = 1%)
+min_peers = 2                   # fewer peers than this: no peer comparison
+
+[shareholding]
+promoter_change_pp = "1.0"      # flag a promoter stake change of at least this many percentage points
+pledge_increase_pp = "1.0"      # flag a rise in pledged promoter shares (% of total) of at least this much
+
+[fund]
+max_factsheet_age_days = 45     # older portfolios cannot establish CURRENT exposure (monthly disclosure + lag)
+complete_tolerance_pct = "0.5"  # holdings + cash must add to 100% within this, or the disclosure is partial

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "prototype",
+      "runtimeExecutable": "D:\\Zavix AI\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": ["-m", "http.server", "8701", "--bind", "127.0.0.1", "--directory", "D:\\Zavix AI\\references"],
+      "port": 8701
+    },
+    {
+      "name": "zavix-web",
+      "runtimeExecutable": "D:\\Zavix AI\\.venv\\Scripts\\zavix-web.exe",
+      "runtimeArgs": ["--demo", "--port", "8765"],
+      "port": 8765
+    }
+  ]
+}

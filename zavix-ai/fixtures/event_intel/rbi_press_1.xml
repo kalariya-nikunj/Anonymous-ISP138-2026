@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ZAVIX FIXTURE: synthetic test data, not a real RBI feed. RBI dates carry no time zone, as in the real feed. -->
+<rss version="2.0">
+  <channel>
+    <title>RBI press releases (FIXTURE)</title>
+    <link>https://fixture.invalid/</link>
+    <description>Synthetic test feed</description>
+    <item>
+      <title>[FIXTURE] RBI announces results of Variable Rate Repo auction</title>
+      <description>&lt;p&gt;SYNTHETIC TEST DATA. The Reserve Bank conducted a fictional Variable Rate Repo auction to manage liquidity &amp;amp; announced the results.&lt;/p&gt;</description>
+      <link>https://fixture.invalid/rbi/Scripts/BS_PressReleaseDisplay.aspx?prid=99001</link>
+      <pubDate>Thu, 17 Dec 2026 17:00:00</pubDate>
+    </item>
+    <item>
+      <title>[FIXTURE] RBI press release with a future date (bad timestamp on purpose)</title>
+      <description>SYNTHETIC TEST DATA. Its date is a week after it was observed.</description>
+      <link>https://fixture.invalid/rbi/Scripts/BS_PressReleaseDisplay.aspx?prid=99002</link>
+      <pubDate>Thu, 24 Dec 2026 10:00:00</pubDate>
+    </item>
+  </channel>
+</rss>

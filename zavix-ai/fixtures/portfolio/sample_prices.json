@@ -1,0 +1,12 @@
+{
+  "mode": "SYNTHETIC",
+  "description": "Fictional closing prices for the fictional sample portfolio. Not market data.",
+  "prices": [
+    {"instrument_id": "ZX-UPSTREAM",   "price": "335.00",  "as_of": "2026-12-17", "source": "synthetic fixture"},
+    {"instrument_id": "ZX-UPSTREAM",   "price": "341.10",  "as_of": "2026-12-19", "source": "synthetic fixture (after the report date - must be ignored)"},
+    {"instrument_id": "ZX-PAINTS",     "price": "2310.00", "as_of": "2026-12-17", "source": "synthetic fixture"},
+    {"instrument_id": "ZX-HOLDCO",     "price": "142.40",  "as_of": "2026-12-10", "source": "synthetic fixture (old: stale on purpose)"},
+    {"instrument_id": "ZX-INDEXFUND",  "price": "34.1250", "as_of": "2026-12-17", "source": "synthetic fixture NAV"},
+    {"instrument_id": "ZX-FUELRETAIL", "price": "120.00",  "as_of": "2026-12-17", "source": "synthetic fixture (watched, not held)"}
+  ]
+}

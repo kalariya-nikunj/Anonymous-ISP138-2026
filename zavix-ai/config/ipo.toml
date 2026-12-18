@@ -1,0 +1,7 @@
+# Agent 07 - IPO analysis thresholds. Plain rules you can edit. Not advice.
+
+ofs_share_flag_pct = "50"          # flag when at least this share of the issue is offer-for-sale (money to sellers)
+pe_vs_peer_ratio = "1.5"           # flag when the issue P/E is at least this multiple of the peer median
+objects_tolerance_crore = "0.5"    # stated uses of fresh money must add up to the fresh issue within this
+subscription_stale_hours = 24      # while an issue is open, an older snapshot is flagged
+promoter_post_issue_flag_pct = "51"  # flag when promoters hold less than this after the issue

@@ -1,0 +1,19 @@
+{
+  "mode": "MANUAL",
+  "created_at": "2026-12-18T10:00:00Z",
+  "purpose": "My own holdings for private analysis on this computer",
+  "instruments": [
+    {"instrument_id": "MY-EXAMPLE", "isin": "ZZZAVX000082", "name": "REPLACE with the company name",
+     "type": "equity", "sector": null, "synthetic": false,
+     "listings": [{"exchange": "NSE", "symbol": "REPLACEME", "effective_from": "2000-01-01"}]}
+  ],
+  "books": [
+    {"book_id": "MY-HOLDINGS", "name": "My holdings", "kind": "manual"}
+  ],
+  "lots": [
+    {"lot_id": "MY-L1", "book_id": "MY-HOLDINGS", "instrument_id": "MY-EXAMPLE", "acquired_on": "2024-01-15",
+     "quantity": "10", "cost_paise": 150000, "fees_paise": 2000, "basis_complete": true,
+     "note": "cost_paise = total paid in paise (Rs 1,500.00 = 150000). fees_paise = brokerage + taxes on the contract note."}
+  ],
+  "watchlists": []
+}

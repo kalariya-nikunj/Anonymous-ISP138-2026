@@ -1,0 +1,28 @@
+# Agent 03 - risk profiles. Starting points you can edit, not advice.
+# Limits are percentages of the PRICED value of one book.
+#   max_single_holding_pct : largest share any one holding should be
+#   max_sector_pct         : largest share any one known sector should be
+#   max_unknown_pct        : largest share whose sector is unknown (we cannot judge that risk)
+#   stale_price_days       : a price older than this many days is flagged STALE
+# "aggressive" matches the "high risk, high reward" idea from the owner's sketch.
+
+[profiles.conservative]
+description = "Lower concentration, more spread"
+max_single_holding_pct = "10"
+max_sector_pct = "25"
+max_unknown_pct = "10"
+stale_price_days = 3
+
+[profiles.balanced]
+description = "Middle ground"
+max_single_holding_pct = "20"
+max_sector_pct = "35"
+max_unknown_pct = "20"
+stale_price_days = 5
+
+[profiles.aggressive]
+description = "High risk, high reward: accepts more concentration"
+max_single_holding_pct = "35"
+max_sector_pct = "50"
+max_unknown_pct = "30"
+stale_price_days = 5

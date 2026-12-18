@@ -1,0 +1,12 @@
+{
+  "mode": "FIXTURE",
+  "description": "[FIXTURE] Synthetic crude surge of 12% in a week",
+  "default_as_of": "2026-12-18T01:30:00Z",
+  "checked_drivers": ["crude_oil", "us_policy_rate", "rbi_policy_rate", "usd_inr"],
+  "signals": [
+    {"signal_id": "FX-CRUDE-1", "driver": "crude_oil", "observed_at": "2026-12-18T00:30:00Z",
+     "source_type": "market_data", "evidence_ids": ["FIXTURE-PRICE-0001"],
+     "description": "Synthetic Brent closing prices, one week apart", "previous_value": "78.00",
+     "current_value": "87.36", "period": "5 trading days"}
+  ]
+}

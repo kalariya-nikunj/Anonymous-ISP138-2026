@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ZAVIX FIXTURE: synthetic test data, not a real Federal Reserve or RBI feed. -->
+<rss version="2.0">
+  <channel>
+    <title>Fed all press releases (FIXTURE)</title>
+    <link>https://fixture.invalid/</link>
+    <description>Synthetic test feed</description>
+    <item>
+      <title>[FIXTURE] Federal Reserve issues FOMC statement (corrected)</title>
+      <link>https://fixture.invalid/fed/newsevents/pressreleases/monetary20261217a.htm</link>
+      <guid isPermaLink="true">https://fixture.invalid/fed/newsevents/pressreleases/monetary20261217a.htm</guid>
+      <description>SYNTHETIC TEST DATA. The Committee decided to maintain the target range for the federal funds rate. Voting for the monetary policy action were 12 members; no member dissented. Correction: the earlier version misstated the vote.</description>
+      <category>Monetary Policy</category>
+      <pubDate>Thu, 17 Dec 2026 19:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>[FIXTURE] Federal Reserve Board announces approval of application by Example Bancorp</title>
+      <link>https://fixture.invalid/fed/newsevents/pressreleases/orders20261217a.htm</link>
+      <guid isPermaLink="true">https://fixture.invalid/fed/newsevents/pressreleases/orders20261217a.htm</guid>
+      <description>SYNTHETIC TEST DATA. The Board announced its approval of an application by a fictional bank holding company.</description>
+      <category>Orders on Banking Applications</category>
+      <pubDate>Thu, 17 Dec 2026 18:30:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

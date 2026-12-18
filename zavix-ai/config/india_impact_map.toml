@@ -1,0 +1,305 @@
+# Agent 02 - India impact transmission map.
+#
+# What this is: a written, reviewable list of HYPOTHESES about how a driver
+# (crude oil, interest rates, the rupee) reaches Indian sectors.
+# What this is not: a forecast. Nothing here has been back-tested yet
+# (blueprint: review historical performance before exposing forecasts).
+#
+# Directions describe pressure on OPERATING EARNINGS, never share prices:
+#   tailwind = helps, headwind = hurts, mixed = forces in both directions, unclear = depends on facts we lack
+# "when_up" is the effect when the driver rises (for policy drivers: a HAWKISH surprise, i.e. tighter than expected).
+# "when_down" defaults to the opposite of when_up (mixed/unclear stay as they are).
+# Every effect must list conditions (what could make it wrong) and what to check to confirm it.
+# No percentages, probabilities or confidence scores belong in this file.
+
+version = "2026-12-18.1"
+status = "untested hypotheses - not back-tested"
+
+# ----------------------------------------------------------------- crude oil
+[drivers.crude_oil]
+label = "Crude oil price (Brent benchmark)"
+kind = "level"
+unit = "USD per barrel"
+material_change_pct = "5"
+up_word = "rose"
+down_word = "fell"
+channels = [
+  "Input costs for fuel- and petrochemical-dependent businesses",
+  "India imports most of its crude: a higher oil bill widens the trade deficit and can weaken the rupee",
+  "Fuel prices feed inflation, which affects interest-rate expectations",
+]
+competing_explanations = [
+  "A rise driven by strong global demand comes with better export demand; a supply shock does not",
+  "A rupee move can add to or offset the change in rupee terms",
+  "Hedges and inventory accounting delay the effect on reported earnings",
+  "A spike that reverses within weeks may barely touch quarterly costs",
+]
+needs_data = ["USD/INR exchange rate (to convert the move into rupee terms)"]
+
+[[drivers.crude_oil.effects]]
+sector = "upstream_oil_gas"
+label = "Upstream oil & gas producers"
+role = "producer"
+when_up = "tailwind"
+mechanism = "They sell crude, so higher prices raise realised revenue."
+conditions = [
+  "Windfall taxes or special duties can take much of the gain",
+  "Domestic gas prices follow a separate government formula with caps",
+]
+confirm_with = ["Realised price per barrel in quarterly results", "Government notifications on windfall tax"]
+
+[[drivers.crude_oil.effects]]
+sector = "refining"
+label = "Refiners"
+role = "processor"
+when_up = "mixed"
+when_down = "mixed"
+mechanism = "Margins depend on the gap between product prices and crude (cracks), not on the crude level itself."
+conditions = [
+  "Rising prices can create one-off inventory gains; falling prices create inventory losses",
+  "Weak fuel demand can squeeze cracks even when crude is cheap",
+]
+confirm_with = ["Reported gross refining margins", "Product crack spreads (needs a licensed data source)"]
+
+[[drivers.crude_oil.effects]]
+sector = "oil_marketing"
+label = "State-run oil marketing companies (retail fuel)"
+role = "processor"
+when_up = "headwind"
+mechanism = "Retail petrol, diesel and LPG prices are often held steady, so marketing margins shrink when crude rises."
+conditions = [
+  "The government may cut excise duty or compensate losses",
+  "Integrated refining profits can offset marketing losses",
+]
+confirm_with = ["Retail fuel price revisions", "Excise duty notifications", "Quarterly marketing margins"]
+
+[[drivers.crude_oil.effects]]
+sector = "aviation"
+label = "Airlines"
+role = "consumer"
+when_up = "headwind"
+mechanism = "Aviation turbine fuel is one of the largest operating costs."
+conditions = ["Fare increases can pass costs on", "Fuel hedges delay the impact"]
+confirm_with = ["Monthly ATF price revisions", "Airline cost per seat-km disclosures"]
+
+[[drivers.crude_oil.effects]]
+sector = "paints"
+label = "Paint makers"
+role = "consumer"
+when_up = "headwind"
+mechanism = "Many raw materials (solvents, monomers) are crude derivatives."
+conditions = ["Price increases to customers", "Inventory bought earlier delays the cost change by a quarter or more"]
+confirm_with = ["Gross margin trend in results", "Announced product price increases"]
+
+[[drivers.crude_oil.effects]]
+sector = "tyres"
+label = "Tyre makers"
+role = "consumer"
+when_up = "headwind"
+mechanism = "Synthetic rubber and carbon black are crude-linked inputs."
+conditions = ["Natural rubber prices move separately", "Replacement-market price increases"]
+confirm_with = ["Raw material cost commentary in results"]
+
+[[drivers.crude_oil.effects]]
+sector = "logistics"
+label = "Road logistics and transport"
+role = "consumer"
+when_up = "headwind"
+mechanism = "Diesel is a major running cost."
+conditions = ["Fuel-surcharge clauses pass costs to customers", "Retail diesel prices may not change at all"]
+confirm_with = ["Retail diesel price revisions", "Freight rate indices"]
+
+[[drivers.crude_oil.effects]]
+sector = "city_gas"
+label = "City gas distributors"
+role = "consumer"
+when_up = "unclear"
+when_down = "unclear"
+mechanism = "Some gas supply is priced off crude (cost up), while CNG becomes cheaper relative to petrol and diesel (demand up)."
+conditions = ["Share of crude-linked gas in their supply mix", "Government allocation of cheaper domestic gas"]
+confirm_with = ["Gas sourcing mix and CNG price revisions"]
+
+[[drivers.crude_oil.effects]]
+sector = "rate_sensitive"
+label = "Rate-sensitive sectors (banks, NBFCs, real estate)"
+role = "indirect"
+when_up = "headwind"
+mechanism = "Higher fuel inflation and a wider trade deficit can delay interest-rate cuts."
+conditions = ["Core inflation and RBI guidance matter more than one month of oil prices"]
+confirm_with = ["CPI fuel component", "RBI policy statements"]
+
+# ----------------------------------------------------------------- US policy rate
+[drivers.us_policy_rate]
+label = "US Federal Reserve policy rate decision"
+kind = "policy"
+unit = ""
+up_word = "hawkish surprise (tighter than expected)"
+down_word = "dovish surprise (looser than expected)"
+channels = [
+  "US yields and the dollar affect foreign portfolio flows into Indian markets",
+  "A stronger dollar changes rupee revenue for exporters and rupee cost for dollar borrowers",
+  "US financial conditions affect US client demand for Indian service exporters",
+]
+competing_explanations = [
+  "Markets react to guidance and projections, not only the decision",
+  "Domestic factors (RBI policy, company results) can dominate on the day",
+]
+needs_data = ["US 10-year Treasury yield", "USD/INR exchange rate"]
+
+[[drivers.us_policy_rate.effects]]
+sector = "foreign_flows"
+label = "Broad market (foreign portfolio flows)"
+role = "indirect"
+when_up = "headwind"
+mechanism = "Higher US yields can draw foreign portfolio money away from emerging markets."
+conditions = ["Flows also follow India-specific growth and valuations"]
+confirm_with = ["NSDL foreign portfolio investment data"]
+
+[[drivers.us_policy_rate.effects]]
+sector = "it_services"
+label = "IT services exporters"
+role = "exporter"
+when_up = "mixed"
+when_down = "mixed"
+mechanism = "A stronger dollar lifts rupee revenue, but tighter US conditions can slow client technology spending."
+conditions = ["Currency hedges delay the rupee benefit", "Deal pipeline commentary matters more than one decision"]
+confirm_with = ["Company revenue guidance", "USD/INR movement"]
+
+[[drivers.us_policy_rate.effects]]
+sector = "usd_borrowers"
+label = "Companies with large US-dollar debt"
+role = "borrower"
+when_up = "headwind"
+mechanism = "Higher dollar rates and a weaker rupee raise interest and repayment costs."
+conditions = ["Hedged or fixed-rate borrowing is less affected"]
+confirm_with = ["Foreign-currency debt and hedging notes in annual reports"]
+
+[[drivers.us_policy_rate.effects]]
+sector = "domestic_rates"
+label = "Banks and NBFCs (via RBI expectations)"
+role = "indirect"
+when_up = "headwind"
+mechanism = "The RBI may keep rates higher to limit pressure on the rupee."
+conditions = ["RBI focuses mainly on Indian inflation and growth"]
+confirm_with = ["RBI policy statements", "Indian government bond yields"]
+
+# ----------------------------------------------------------------- RBI policy rate
+[drivers.rbi_policy_rate]
+label = "RBI repo rate decision"
+kind = "policy"
+unit = ""
+up_word = "hawkish surprise (tighter than expected)"
+down_word = "dovish surprise (looser than expected)"
+channels = [
+  "Bank lending and deposit rates (with a lag of months)",
+  "Funding costs for NBFCs and borrowers",
+  "Loan-financed demand: homes, vehicles, consumer durables",
+]
+competing_explanations = [
+  "Liquidity measures (CRR, open market operations) can matter as much as the rate",
+  "Transmission to loan rates is partial and slow",
+  "Guidance about future moves can outweigh the decision itself",
+]
+needs_data = ["Indian 10-year government bond yield", "Bank lending and deposit rate data"]
+
+[[drivers.rbi_policy_rate.effects]]
+sector = "banks"
+label = "Banks"
+role = "lender"
+when_up = "mixed"
+when_down = "mixed"
+mechanism = "Rate changes move loan yields and deposit costs at different speeds, and affect loan growth."
+conditions = ["Share of loans linked to external benchmarks", "Deposit competition"]
+confirm_with = ["Net interest margin in quarterly results", "RBI lending/deposit rate data"]
+
+[[drivers.rbi_policy_rate.effects]]
+sector = "nbfc"
+label = "NBFCs"
+role = "borrower"
+when_up = "headwind"
+mechanism = "They borrow from markets and banks, so funding costs follow rates quickly."
+conditions = ["Ability to reprice loans", "Liquidity conditions"]
+confirm_with = ["Cost of funds disclosures", "Corporate bond yields"]
+
+[[drivers.rbi_policy_rate.effects]]
+sector = "real_estate"
+label = "Residential real estate"
+role = "consumer"
+when_up = "headwind"
+mechanism = "Home-loan rates affect affordability and demand."
+conditions = ["Banks may not pass rate changes through", "Income growth and prices matter too"]
+confirm_with = ["Home-loan rate changes", "Housing sales data"]
+
+[[drivers.rbi_policy_rate.effects]]
+sector = "autos"
+label = "Vehicle makers"
+role = "consumer"
+when_up = "headwind"
+mechanism = "Many vehicles are bought on loans."
+conditions = ["Rural demand and new launches often dominate"]
+confirm_with = ["Monthly vehicle sales", "Auto-loan rates"]
+
+# ----------------------------------------------------------------- rupee
+[drivers.usd_inr]
+label = "US dollar to Indian rupee exchange rate"
+kind = "level"
+unit = "INR per USD"
+material_change_pct = "1.5"
+up_word = "rose (rupee weakened)"
+down_word = "fell (rupee strengthened)"
+channels = [
+  "Rupee value of export revenue",
+  "Rupee cost of imports and foreign-currency debt",
+  "Imported inflation",
+]
+competing_explanations = [
+  "RBI intervention can reverse the move",
+  "Exporters' hedges delay the benefit; importers' hedges delay the cost",
+  "A falling rupee often comes with global risk-off, which hurts foreign flows",
+]
+needs_data = ["Reason for the move (dollar strength vs India-specific)"]
+
+[[drivers.usd_inr.effects]]
+sector = "it_services"
+label = "IT services exporters"
+role = "exporter"
+when_up = "tailwind"
+mechanism = "Most revenue is in dollars while most costs are in rupees."
+conditions = ["Currency hedges", "Clients may seek price cuts"]
+confirm_with = ["Constant-currency vs reported growth in results"]
+
+[[drivers.usd_inr.effects]]
+sector = "pharma_exporters"
+label = "Pharma exporters"
+role = "exporter"
+when_up = "tailwind"
+mechanism = "Export revenue (e.g. US generics) is earned in foreign currency."
+conditions = ["US generic price erosion", "Imported raw materials (APIs) also cost more"]
+confirm_with = ["Export share and raw-material import share in results"]
+
+[[drivers.usd_inr.effects]]
+sector = "oil_marketing"
+label = "State-run oil marketing companies (retail fuel)"
+role = "importer"
+when_up = "headwind"
+mechanism = "Crude is bought in dollars while retail prices are in rupees and often held steady."
+conditions = ["Government price or tax changes"]
+confirm_with = ["Retail fuel price revisions", "Quarterly marketing margins"]
+
+[[drivers.usd_inr.effects]]
+sector = "electronics_assembly"
+label = "Electronics assemblers"
+role = "importer"
+when_up = "headwind"
+mechanism = "Many components are imported and priced in dollars."
+conditions = ["Ability to pass costs to customers", "Export sales offset part of it"]
+confirm_with = ["Gross margin trend", "Import content disclosures"]
+
+[[drivers.usd_inr.effects]]
+sector = "usd_borrowers"
+label = "Companies with large US-dollar debt"
+role = "borrower"
+when_up = "headwind"
+mechanism = "Repayments and interest cost more rupees."
+conditions = ["Hedged borrowing is less affected"]
+confirm_with = ["Foreign-currency debt and hedging notes in annual reports"]

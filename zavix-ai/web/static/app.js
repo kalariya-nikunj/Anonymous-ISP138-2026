@@ -1,0 +1,391 @@
+/* Zavix AI local site. Read-only: it fetches reviewed, pre-formatted data from this computer's server and shows it.
+   Safety: every value is inserted as text (never as HTML); no inline handlers; nothing is stored in the browser. */
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const state = { page: "dashboard", tab: "changes", ipoFilter: "All", chartId: null, cache: {} };
+
+/* ---------- tiny DOM builder: h("div", {class: "x"}, "text", child) ---------- */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+
+async function api(path) {
+  if (state.cache[path]) return state.cache[path];
+  const r = await fetch(path, { headers: { Accept: "application/json" } });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  if (!path.startsWith("/api/ask")) state.cache[path] = data;
+  return data;
+}
+
+function toast(msg) {
+  const t = $("toastBox");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+/* ---------- prototype-style building blocks ---------- */
+const head = (title, desc) => h("div", { class: "section-head" }, h("div", {}, h("h2", {}, title), desc ? h("p", {}, desc) : null));
+const segments = (items, active, fn) => h("div", { class: "segmented-tabs" },
+  items.map(([key, label]) => h("button", { class: "seg-tab" + (key === active ? " active" : ""), "aria-pressed": String(key === active), onclick: () => fn(key) }, label)));
+const chips = (items, active, fn) => h("div", { class: "chip-row" },
+  items.map((x) => h("button", { class: "filter-chip" + (x === active ? " active" : ""), onclick: () => fn(x) }, x)));
+const summary = (items) => h("div", { class: "liquid-subcard summary" },
+  items.map(([k, v, cls, priv]) => h("div", {}, h("small", {}, k), h("strong", { class: [cls || "", priv ? "private" : ""].join(" ").trim() }, v))));
+const mark = (m) => h("span", { class: "status-badge mark-" + m }, m === "released" ? "CHECKED" : "WITH WARNING");
+const caveat = (c) => (c ? h("div", { class: "caveat" }, "⚠ " + c) : null);
+const link = (href, label) => h("a", { class: "src-link", href, target: "_blank", rel: "noopener noreferrer" }, label);
+const empty = (text) => h("div", { class: "empty" }, text);
+const card = (...kids) => h("div", { class: "liquid-subcard card" }, ...kids);
+const list = (items) => h("ul", { class: "plain-list" }, items.map((x) => h("li", {}, x)));
+
+function table(headers, rows) {
+  return h("div", { class: "table-wrap" }, h("table", { class: "glass-table stock-table" },
+    h("thead", {}, h("tr", {}, headers.map((x) => h("th", {}, x)))),
+    h("tbody", {}, rows.map((r) => h("tr", {}, r.map((c) => h("td", {}, c)))))));
+}
+
+function claimRows(items) {
+  if (!items.length) return empty("Nothing reviewed here.");
+  return h("div", { class: "trade-list" }, items.map((c) =>
+    h("div", { class: "liquid-subcard trade-row" },
+      h("div", { class: "row-body" }, h("strong", {}, c.text), caveat(c.caveat)),
+      h("div", {}, mark(c.mark)))));
+}
+
+/* ---------- shell: strip, hero, sidebar ---------- */
+async function loadShell() {
+  const o = await api("/api/overview");
+  $("greeting").textContent = o.greeting;
+  $("asOf").textContent = "Morning briefing · as of " + o.as_of + " · " + o.modes.join(", ");
+  const label = $("modeLabel");
+  label.textContent = o.test_data ? "TEST DATA" : (o.modes.includes("LIVE") ? "LIVE FEEDS" : o.modes.join(" "));
+  label.parentElement.classList.toggle("test", o.test_data);
+  const name = (o.greeting.split(", ")[1] || "").trim();
+  $("profileName").textContent = name || "Local";
+  $("avatar").textContent = (name || "Z").charAt(0).toUpperCase();
+  $("reviewSummary").textContent = `${o.review.released} checked · ${o.review.qualified} with warnings · ${o.review.held_back} held back`;
+
+  if (o.kpis) {
+    $("kpiValue").textContent = o.kpis.value;
+    $("kpiPnl").textContent = o.kpis.pnl;
+    $("kpiPnl").className = "kpi-value private " + o.kpis.pnl_cls;
+    $("kpiPnlNote").textContent = "on " + o.kpis.pnl_count;
+    $("kpiWarnings").textContent = String(o.kpis.warnings);
+    $("kpiWarnings").className = "kpi-value " + (o.kpis.warnings ? "down" : "up");
+    $("kpiProfile").textContent = "limits: " + o.kpis.profile;
+    $("priceMode").textContent = o.kpis.price_mode + " · " + o.kpis.priced + " priced";
+    $("bookName").textContent = o.kpis.book;
+    $("holdingCount").textContent = o.kpis.priced.split(" of ")[1];
+  } else {
+    $("priceMode").textContent = "no portfolio loaded";
+  }
+
+  // moving strip: reviewed drivers and holding prices, each with its date and mode (doubled for a seamless loop)
+  const group = () => h("div", { class: "ticker-group" }, o.ticker.length ? o.ticker.map((t) =>
+    h("span", { class: "ticker-quote" }, t.label, h("strong", { class: t.cls }, t.value), h("span", { class: "note" }, t.note)))
+    : h("span", { class: "ticker-quote" }, "No reviewed figures yet"));
+  $("tickerTrack").replaceChildren(group(), group());
+
+  // sidebar: drivers, data sources, review
+  const side = $("sidebar");
+  side.replaceChildren(
+    h("div", { class: "liquid-glass index-card" }, h("h3", {}, "Figures in this briefing"),
+      o.ticker.map((t) => h("div", { class: "index-row" }, h("span", { class: "index-name" }, t.label),
+        h("span", { class: "index-right" }, h("span", { class: "index-val" }, t.value), h("span", { class: "index-chg " + t.cls }, t.note))))),
+    h("div", { class: "liquid-glass index-card" }, h("h3", {}, "Data sources"),
+      o.sources.map((s) => h("div", { class: "index-row" }, h("span", { class: "index-name" }, s.name),
+        h("span", { class: "index-right" }, h("span", { class: "index-chg " + (s.state === "ok" ? "up" : s.state === "problem" ? "down" : "neutral") },
+          s.state === "ok" ? "ok" : s.state === "problem" ? "problem" : "not collected"),
+          h("span", { class: "index-val muted" }, s.live ? "live on" : "live off"))))),
+  );
+  $("gapDot").hidden = !o.sources.some((s) => s.problems.length);
+}
+
+/* ---------- pages ---------- */
+async function dashboard(ws) {
+  const tabs = [["changes", "What changed"], ["companies", "Companies & Funds"], ["ipo", "IPO"], ["uncertain", "What's uncertain"]];
+  ws.append(segments(tabs, state.tab, (t) => { state.tab = t; render(); }));
+  if (state.tab === "changes") return changesTab(ws);
+  if (state.tab === "companies") return companiesTab(ws);
+  if (state.tab === "ipo") return ipoTab(ws);
+  return uncertainTab(ws);
+}
+
+async function changesTab(ws) {
+  const b = await api("/api/briefing");
+  ws.append(head("What changed overnight", "Official releases, checked by the reviewer. Open the source before acting on anything."));
+  ws.append(b.changes.length ? h("div", { class: "trade-list" }, b.changes.map((c) =>
+    h("div", { class: "liquid-subcard trade-row" },
+      h("div", { class: "row-body" }, h("div", { class: "muted" }, c.publisher + " · " + c.when + (c.revised ? " · revised" : "")),
+        h("strong", {}, c.title), link(c.link, "Source ↗"), caveat(c.caveat)),
+      h("div", {}, mark(c.mark))))) : empty("Nothing new from the monitored sources."));
+  if (b.older_first_seen) ws.append(h("p", { class: "muted" }, `${b.older_first_seen} older release(s) were collected for the first time (not overnight news).`));
+
+  ws.append(head("Driver changes"));
+  ws.append(claimRows(b.drivers.map((d) => ({ ...d, text: d.text + (d.auto ? " (decision read from the release by keyword rule)" : "") }))));
+
+  ws.append(head("Why it may matter to your holdings", "Untested hypotheses from the rule map. Watched stocks carry no weight."));
+  if (!b.has_portfolio) ws.append(empty("No portfolio loaded."));
+  else if (!b.impact.length) ws.append(empty("No reviewed note matches a holding or watched stock."));
+  else ws.append(table(["Driver", "Sector", "Direction", "Your holdings (weight)", "Watched only"],
+    b.impact.map((m) => [m.driver, m.sector, h("span", { class: m.cls }, m.direction), h("span", { class: "private" }, m.held.join(", ") || "-"), m.watched.join(", ") || "-"])));
+  if (b.unmatched.length) ws.append(h("p", { class: "muted" }, "Not checked (sector unknown): " + b.unmatched.join(", ")));
+
+  ws.append(head("Held back by the reviewer"));
+  ws.append(b.held_back.length ? h("div", { class: "trade-list" }, b.held_back.map((x) =>
+    h("div", { class: "liquid-subcard trade-row" }, h("div", { class: "row-body" }, h("strong", {}, x.text), h("div", { class: "caveat" }, x.reasons.join("; "))),
+      h("span", { class: "status-badge status-closed" }, x.verdict.toUpperCase())))) : empty("Nothing was held back."));
+}
+
+async function companiesTab(ws) {
+  const c = await api("/api/companies");
+  ws.append(head("Company results and funds", "From filed results and fund factsheets. A stale factsheet never describes current exposure."));
+  ws.append(c.has_data ? claimRows(c.items) : empty("No company or fund data loaded."));
+}
+
+async function ipoTab(ws) {
+  const d = await api("/api/ipos");
+  ws.append(head("IPO Centre", "From the latest filed offer documents. Grey-market quotes are never shown or used."));
+  const filters = ["All", "Open", "Upcoming", "Closed", "Listed"];
+  ws.append(chips(filters, state.ipoFilter, (f) => { state.ipoFilter = f; render(); }));
+  const shown = d.cards.filter((c) => state.ipoFilter === "All" || c.status === state.ipoFilter.toLowerCase());
+  if (!shown.length) ws.append(empty("No IPOs in this group."));
+  ws.append(h("div", { class: "card-grid" }, shown.map((c) => card(
+    h("div", { class: "card-top" }, h("h3", {}, c.company), h("span", { class: "status-badge status-" + (c.status === "open" ? "open" : c.status === "upcoming" ? "upcoming" : "closed") }, c.status.toUpperCase())),
+    h("div", { class: "metric" }, c.band),
+    h("p", {}, `${c.board === "sme" ? "SME" : "Mainboard"} · lot ${c.lot} · minimum ${c.min_application}`),
+    h("p", {}, `${c.dates}`),
+    h("p", {}, `Issue ${c.size} · offer for sale ${c.ofs_share} · P/E ${c.pe}`),
+    h("p", {}, "Subscription: " + c.subscription),
+    h("p", { class: "muted" }, "From " + c.document + (c.changes.length ? " · corrected: " + c.changes.join("; ") : "")),
+    c.notes.length ? list(c.notes.map((n) => n.text + (n.caveat ? " (⚠ " + n.caveat + ")" : ""))) : null,
+    c.grey_market_quotes ? h("p", { class: "caveat" }, `${c.grey_market_quotes} unverified grey-market quote(s) exist - not shown, not used.`) : null,
+    h("div", { class: "btns" },
+      h("button", { class: "glass-btn small", disabled: true, title: "Practice applications come with the paper-trading simulator" }, "Practice apply (coming)"),
+      link(d.asba_guide, "How real applications work (SEBI) ↗"))))));
+}
+
+async function uncertainTab(ws) {
+  const u = await api("/api/uncertain");
+  ws.append(head("What is uncertain", "Every known gap from every agent. Unknowns stay unknown - nothing is filled in."));
+  ws.append(u.gaps.length ? list(u.gaps) : empty("No known gaps."));
+  ws.append(head("Not monitored yet"));
+  ws.append(list(u.not_monitored));
+  const r = u.run;
+  ws.append(head("How this briefing was made"));
+  ws.append(summary([["As of (UTC)", r.as_of_utc], ["Rule map", "v" + r.rule_map_version], ["Claims reviewed", String(r.counts.reviewed_claims)],
+    ["Fund look-through", r.fund_lookthrough.join(", ") || "none"]]));
+  ws.append(list(Object.entries(r.agents).filter(([, v]) => v).map(([k, v]) => `${k} v${v}`)));
+}
+
+async function portfolioPage(ws) {
+  const p = await api("/api/portfolio");
+  if (!p.has_portfolio) { ws.append(head("Portfolio"), empty("No portfolio loaded. Start the site with --portfolio-db, --book and --prices.")); return; }
+  ws.append(head(p.book, `Prices: ${p.mode}. Risk profile '${p.profile}' - ${p.profile_description}. Computed from your records; nothing leaves this computer.`));
+  ws.append(table(["Holding", "Sector", "Qty", "Price (date)", "Value", "Weight", "Cost incl. fees", "P&L"], p.rows.map((r) => [
+    h("div", {}, h("div", { class: "stock-symbol" }, r.name),
+      r.lookthrough ? h("div", { class: "stock-qty", title: r.lookthrough }, "split by fresh factsheet (see sectors below)") : null),
+    r.sector, h("span", { class: "private num" }, r.qty),
+    h("span", {}, h("span", { class: "num" }, r.price), r.price_date ? h("div", { class: "stock-qty" }, r.price_date + (r.stale ? " · STALE" : "")) : null),
+    h("span", { class: "private num" }, r.value), h("span", { class: "num" }, r.weight),
+    h("span", {}, h("span", { class: "private num" }, r.cost), r.basis_complete ? null : h("div", { class: "stock-qty" }, "incomplete")),
+    h("span", { class: "private num " + r.pnl_cls }, r.pnl)])));
+  ws.append(head("Concentration by sector"));
+  ws.append(h("div", {}, p.sectors.map((s) => h("div", { class: "bar-row" }, h("span", { class: "label" }, s.sector),
+    h("div", { class: "bar-track" }, h("div", { class: "bar-fill", "data-w": s.width })), h("span", { class: "val" }, s.weight)))));
+  ws.querySelectorAll(".bar-fill").forEach((el) => { el.style.width = Math.min(100, parseFloat(el.dataset.w)) + "%"; });
+  ws.append(head("Risk warnings"));
+  ws.append(p.breaches.length ? list(p.breaches) : empty("Within all limits of your risk profile."));
+  ws.append(head("Watchlist", "Tracked only - no quantity and no weight in any total."));
+  ws.append(p.watchlist.length ? list(p.watchlist.map((w) => `${w.name} · ${w.sector}`)) : empty("Empty."));
+  ws.append(head("Gaps"));
+  ws.append(p.gaps.length ? list(p.gaps) : empty("None."));
+}
+
+async function marketPage(ws) {
+  const idx = await api("/api/charts");
+  ws.append(head("Market · charts", "Daily bars only, split-adjusted, complete sessions only. Describes the past - not a forecast."));
+  if (!idx.items.length) { ws.append(empty("No price history loaded for your holdings or watchlist.")); return; }
+  if (!state.chartId) state.chartId = idx.items[0].id;
+  ws.append(chips(idx.items.map((x) => x.name), (idx.items.find((x) => x.id === state.chartId) || idx.items[0]).name,
+    (name) => { state.chartId = idx.items.find((x) => x.name === name).id; render(); }));
+  const c = await api("/api/charts/" + encodeURIComponent(state.chartId));
+  ws.append(summary([["Close (" + c.last_date + ")", c.close], ["Range over the last year", c.range], ["RSI (14)", c.rsi],
+    ["Volatility (annual)", c.volatility], ["ATR (14)", c.atr], ["Volume vs 20-day", c.volume_ratio]]));
+  ws.append(h("div", { class: "liquid-subcard chart-box" }, drawChart(c),
+    h("div", { class: "chart-legend" }, h("span", {}, h("span", { class: "sw sma" }), "50-day average"),
+      c.gaps.length ? h("span", {}, h("span", { class: "sw gap" }), "explained or flagged gap") : null,
+      h("span", {}, c.adjusted ? `Split-adjusted · raw close ${c.raw_close}` : "No corporate actions in view"))));
+  ws.append(h("p", { class: "muted" }, `Trend: ${c.trend}. Weekly: ${c.weekly}.`));
+  ws.append(h("p", { class: "muted" }, `Support: ${c.support.join(", ") || "none found"} · Resistance: ${c.resistance.join(", ") || "none found"} · Patterns on the last bar: ${c.patterns_today.join(", ") || "none"}`));
+  if (c.gaps.length) { ws.append(head("Big moves")); ws.append(claimRows(c.gaps.map((g) => ({ text: g.date + ": " + g.note, mark: g.mark, caveat: g.caveat })))); }
+  if (c.flags.length) { ws.append(head("Notes")); ws.append(claimRows(c.flags)); }
+  if (c.data_gaps.length) { ws.append(head("Data problems")); ws.append(list(c.data_gaps)); }
+}
+
+function drawChart(c) {
+  const NS = "http://www.w3.org/2000/svg";
+  const W = 760, H = 300, L = 8, R = 62, T = 10, B = 24;
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("class", "chart-svg");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `${c.name} daily candles to ${c.last_date}`);
+  const el = (tag, attrs, text) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (text !== undefined) e.textContent = text;
+    svg.append(e);
+    return e;
+  };
+  const bars = c.bars.map((b) => ({ d: b.d, o: +b.o, h: +b.h, l: +b.l, c: +b.c }));
+  const lo = Math.min(...bars.map((b) => b.l)), hi = Math.max(...bars.map((b) => b.h));
+  const pad = (hi - lo) * 0.05 || 1;
+  const y = (v) => T + (H - T - B) * (1 - (v - (lo - pad)) / (hi - lo + 2 * pad));
+  const step = (W - L - R) / bars.length;
+  const x = (i) => L + step * i + step / 2;
+  for (let k = 0; k <= 4; k++) {
+    const v = lo - pad + ((hi - lo + 2 * pad) * k) / 4;
+    el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "grid" });
+    el("text", { x: W - R + 6, y: y(v) + 3, class: "axis-label" }, "₹" + v.toFixed(2));
+  }
+  bars.forEach((b, i) => {
+    const up = b.c >= b.o;
+    el("line", { x1: x(i), x2: x(i), y1: y(b.h), y2: y(b.l), class: up ? "wick-up" : "wick-down" });
+    const top = y(Math.max(b.o, b.c)), height = Math.max(1, Math.abs(y(b.o) - y(b.c)));
+    el("rect", { x: x(i) - step * 0.35, y: top, width: Math.max(1, step * 0.7), height, class: up ? "candle-up" : "candle-down" });
+  });
+  const pts = c.sma50.map((v, i) => (v === null ? null : `${x(i).toFixed(1)},${y(+v).toFixed(1)}`)).filter(Boolean);
+  if (pts.length > 1) el("polyline", { points: pts.join(" "), class: "sma" });
+  c.gaps.forEach((g) => {
+    const i = bars.findIndex((b) => b.d === g.date);
+    if (i >= 0) el("line", { x1: x(i), x2: x(i), y1: T, y2: H - B, class: "gap-line" });
+  });
+  [0, Math.floor(bars.length / 2), bars.length - 1].forEach((i) =>
+    el("text", { x: Math.min(Math.max(x(i) - 26, 0), W - R - 60), y: H - 6, class: "axis-label" }, bars[i].d));
+  return svg;
+}
+
+async function assistantPage(ws) {
+  ws.append(head("Assistant", "Answers from the reviewed briefing in English, Hindi, Hinglish or Gujarati. It cannot place orders."));
+  const lang = h("select", { class: "form-control", "aria-label": "Language" },
+    [["auto", "Language: automatic"], ["en", "English"], ["hi", "हिन्दी"], ["hinglish", "Hinglish"], ["gu", "ગુજરાતી"]].map(([v, t]) => h("option", { value: v }, t)));
+  const input = h("input", { class: "form-control", placeholder: "e.g. How may the news affect my holdings? (add 'detailed')", maxlength: "300", "aria-label": "Your question" });
+  const out = h("div", {});
+  const ask = async (q) => {
+    if (!q.trim()) return;
+    input.value = q;
+    out.replaceChildren(empty("Thinking through the reviewed briefing…"));
+    try {
+      const r = await api("/api/ask?q=" + encodeURIComponent(q) + "&lang=" + encodeURIComponent(lang.value));
+      out.replaceChildren(renderAnswer(r.answer));
+    } catch (e) { out.replaceChildren(empty("Could not answer: " + e.message)); }
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") ask(input.value); });
+  ws.append(h("div", { class: "ask-row" }, lang, input, h("button", { class: "glass-btn", onclick: () => ask(input.value) }, "Ask")));
+  ws.append(chips(["Give me the morning summary", "आज का सारांश बताइए", "Meri holdings par kya asar hai?", "આઈપીઓ વિશે કહો", "Buy 10 shares"], null, ask));
+  ws.append(out);
+}
+
+function renderAnswer(text) {
+  // The assistant replies in simple Markdown. Shown as text only: headings, bullets and notes.
+  const box = h("div", { class: "liquid-subcard answer" });
+  let ul = null;
+  for (const raw of text.split("\n")) {
+    const line = raw.trimEnd();
+    if (!line) { ul = null; continue; }
+    if (line.startsWith("## ")) { ul = null; box.append(h("h4", {}, line.slice(3))); continue; }
+    if (/^\s*- /.test(line)) {
+      if (!ul) { ul = h("ul", {}); box.append(ul); }
+      const t = line.replace(/^\s*- /, "");
+      ul.append(h("li", { class: t.includes("⚠") ? "warn" : "" }, t));
+      continue;
+    }
+    ul = null;
+    box.append(h("span", { class: "muted" }, line.replace(/^[>_]\s?|_$/g, "")));
+  }
+  return box;
+}
+
+/* ---------- routing, search, controls ---------- */
+const PAGES = { dashboard, market: marketPage, portfolio: portfolioPage, assistant: assistantPage };
+
+async function render() {
+  document.querySelectorAll(".nav-link").forEach((b) => b.classList.toggle("active", b.dataset.page === state.page));
+  const ws = $("workspace");
+  const fresh = h("div", {});
+  const o = state.cache["/api/overview"];
+  if (o && o.test_data) fresh.append(h("div", { class: "banner" }, "Test data (FIXTURE/SYNTHETIC): fictional companies and made-up figures - not real events, prices or holdings."));
+  try { await PAGES[state.page](fresh); } catch (e) { fresh.append(empty("Could not load this page: " + e.message)); }
+  ws.replaceChildren(fresh);
+}
+
+function go(page, extra) { Object.assign(state, { page }, extra || {}); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+
+async function setupSearch() {
+  const box = $("globalSearch"), results = $("searchResults");
+  const idx = (await api("/api/search")).items;
+  const close = () => { results.hidden = true; };
+  box.addEventListener("input", () => {
+    const q = box.value.trim().toLowerCase();
+    if (!q) return close();
+    const hits = idx.filter((x) => x.name.toLowerCase().includes(q)).slice(0, 8);
+    results.replaceChildren(...(hits.length ? hits.map((x) => h("button", { onclick: () => {
+      close(); box.value = "";
+      if (x.page === "charts") go("market", { chartId: x.id });
+      else if (x.page === "ipos") go("dashboard", { tab: "ipo" });
+      else go("portfolio");
+    } }, x.name, h("small", {}, x.kind))) : [h("div", { class: "empty" }, "No match in this briefing")]));
+    results.hidden = false;
+  });
+  box.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  document.addEventListener("click", (e) => { if (!$("searchPill").contains(e.target)) close(); });
+}
+
+function openModal(title, body) {
+  $("modalTitle").textContent = title;
+  $("modalBody").replaceChildren(body);
+  $("modal").classList.add("open");
+}
+
+async function showSources() {
+  const o = await api("/api/overview");
+  openModal("Data sources", h("div", {}, o.sources.map((s) => h("div", { class: "liquid-subcard trade-row" },
+    h("div", { class: "row-body" }, h("strong", {}, s.name), h("div", { class: "muted" }, `Last success: ${s.last_success} · live retrieval ${s.live ? "on" : "off"}`),
+      s.problems.length ? h("div", { class: "caveat" }, s.problems.join("; ")) : null)))));
+}
+
+function init() {
+  document.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("click", () => go(b.dataset.page)));
+  $("brandHome").addEventListener("click", (e) => { e.preventDefault(); go("dashboard", { tab: "changes" }); });
+  $("tickerPause").addEventListener("click", () => {
+    const paused = $("tickerTrack").classList.toggle("paused");
+    $("tickerPause").textContent = paused ? "▶" : "Ⅱ";
+  });
+  $("privacyToggle").addEventListener("click", () => {
+    const on = document.body.classList.toggle("privacy");
+    $("privacyLabel").textContent = on ? "Show" : "Hide";
+  });
+  $("fullscreenBtn").addEventListener("click", () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()));
+  $("dataBtn").addEventListener("click", showSources);
+  $("modalClose").addEventListener("click", () => $("modal").classList.remove("open"));
+  $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").classList.remove("open"); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("modal").classList.remove("open"); });
+  loadShell().then(render).then(setupSearch).catch((e) => toast("Could not reach the local server: " + e.message));
+}
+
+document.addEventListener("DOMContentLoaded", init);

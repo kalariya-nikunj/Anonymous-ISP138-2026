@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ZAVIX FIXTURE: deliberately truncated feed to test parse errors. -->
+<rss version="2.0">
+  <channel>
+    <item>
+      <title>[FIXTURE] Broken feed

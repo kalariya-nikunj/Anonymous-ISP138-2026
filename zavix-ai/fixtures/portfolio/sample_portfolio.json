@@ -1,0 +1,48 @@
+{
+  "mode": "SYNTHETIC",
+  "created_at": "2026-12-18T10:00:00Z",
+  "purpose": "Testing and demos only. Fictional companies, fictional ISINs (unassigned country code ZZ), fictional holdings.",
+  "instruments": [
+    {"instrument_id": "ZX-UPSTREAM", "isin": "ZZZAVX000017", "name": "Zavix Example Upstream Ltd (FICTIONAL)",
+     "type": "equity", "sector": "upstream_oil_gas", "synthetic": true,
+     "listings": [{"exchange": "NSE", "symbol": "ZEXUP", "effective_from": "2015-01-01"}]},
+    {"instrument_id": "ZX-FUELRETAIL", "isin": "ZZZAVX000025", "name": "Zavix Example Fuel Retail Ltd (FICTIONAL)",
+     "type": "equity", "sector": "oil_marketing", "synthetic": true,
+     "listings": [{"exchange": "NSE", "symbol": "ZEXFUEL", "effective_from": "2015-01-01"}]},
+    {"instrument_id": "ZX-PAINTS", "isin": "ZZZAVX000033", "name": "Zavix Example Paints Ltd (FICTIONAL)",
+     "type": "equity", "sector": "paints", "synthetic": true,
+     "listings": [
+       {"exchange": "NSE", "symbol": "ZEXCOLOR", "effective_from": "2015-01-01", "effective_to": "2025-04-01"},
+       {"exchange": "NSE", "symbol": "ZEXPAINT", "effective_from": "2025-04-01"}
+     ]},
+    {"instrument_id": "ZX-ITSERV", "isin": "ZZZAVX000041", "name": "Zavix Example IT Services Ltd (FICTIONAL)",
+     "type": "equity", "sector": "it_services", "synthetic": true,
+     "listings": [{"exchange": "NSE", "symbol": "ZEXIT", "effective_from": "2015-01-01"},
+                  {"exchange": "BSE", "symbol": "999041", "effective_from": "2015-01-01"}]},
+    {"instrument_id": "ZX-HOLDCO", "isin": "ZZZAVX000058", "name": "Zavix Example Holdings Ltd (FICTIONAL)",
+     "type": "equity", "sector": null, "synthetic": true,
+     "listings": [{"exchange": "NSE", "symbol": "ZEXHOLD", "effective_from": "2015-01-01"}]},
+    {"instrument_id": "ZX-INDEXFUND", "isin": "ZZZAVF000019", "name": "Zavix Example Index Fund - Direct Growth (FICTIONAL)",
+     "type": "mutual_fund", "sector": null, "synthetic": true, "listings": []}
+  ],
+  "books": [
+    {"book_id": "MANUAL-1", "name": "My holdings (SYNTHETIC SAMPLE)", "kind": "manual"},
+    {"book_id": "PAPER-1", "name": "Practice book (virtual money)", "kind": "paper", "virtual_cash_paise": 100000000}
+  ],
+  "lots": [
+    {"lot_id": "L1", "book_id": "MANUAL-1", "instrument_id": "ZX-UPSTREAM", "acquired_on": "2024-03-15",
+     "quantity": "40", "cost_paise": 1200000, "fees_paise": 2350},
+    {"lot_id": "L2", "book_id": "MANUAL-1", "instrument_id": "ZX-UPSTREAM", "acquired_on": "2025-01-10",
+     "quantity": "10", "cost_paise": 345000, "fees_paise": 810},
+    {"lot_id": "L3", "book_id": "MANUAL-1", "instrument_id": "ZX-PAINTS", "acquired_on": null,
+     "quantity": "25", "cost_paise": 6250000, "fees_paise": 0, "basis_complete": false,
+     "note": "Imported old average from a broker statement; purchase dates and fees unknown"},
+    {"lot_id": "L4", "book_id": "MANUAL-1", "instrument_id": "ZX-HOLDCO", "acquired_on": "2023-08-01",
+     "quantity": "100", "cost_paise": 1500000, "fees_paise": 1800},
+    {"lot_id": "L5", "book_id": "MANUAL-1", "instrument_id": "ZX-INDEXFUND", "acquired_on": "2024-06-05",
+     "quantity": "152.347", "cost_paise": 500000, "fees_paise": 0}
+  ],
+  "watchlists": [
+    {"watchlist_id": "W1", "name": "Watching", "instrument_ids": ["ZX-FUELRETAIL", "ZX-ITSERV", "ZX-UPSTREAM"]}
+  ]
+}

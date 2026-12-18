@@ -1,0 +1,7 @@
+# Local website settings (Milestone 5). The site only listens on this computer (127.0.0.1).
+
+# Name shown in the greeting. Leave empty for a plain "Welcome back".
+display_name = ""
+
+# Port for http://127.0.0.1:<port>
+port = 8765

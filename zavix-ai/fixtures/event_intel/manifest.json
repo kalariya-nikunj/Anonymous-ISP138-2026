@@ -1,0 +1,16 @@
+{
+  "fixture": true,
+  "description": "SYNTHETIC night of 17-18 Dec 2026 for Agent 01 tests. Not real releases. Each batch = one reading of one feed at one time.",
+  "batches": [
+    {"source": "rbi_press",          "observed_at": "2026-12-17T12:00:00Z", "file": "rbi_press_1.xml",    "note": "RBI release with zone-less date (IST assumed) and one future-dated item"},
+    {"source": "rbi_notifications",  "observed_at": "2026-12-17T12:01:00Z", "file": null,                 "note": "source unavailable"},
+    {"source": "fed_press_all",      "observed_at": "2026-12-17T19:05:00Z", "file": "fed_all_1.xml",      "note": "FOMC statement sighting 1; also an invalid date and an item with no link"},
+    {"source": "fed_press_monetary", "observed_at": "2026-12-17T19:06:00Z", "file": "fed_monetary_1.xml", "note": "sighting 2: same statement, link with tracking parameters"},
+    {"source": "fed_press_all",      "observed_at": "2026-12-17T20:05:00Z", "file": "fed_all_1.xml",      "note": "sighting 3: identical feed read again an hour later"},
+    {"source": "fed_press_monetary", "observed_at": "2026-12-17T21:05:00Z", "file": "fed_monetary_2.xml", "note": "sightings 4 and 5: #fragment and upper-case host spellings"},
+    {"source": "fed_press_all",      "observed_at": "2026-12-17T23:35:00Z", "file": "fed_all_2.xml",      "note": "correction: vote count fixed, title marked corrected"},
+    {"source": "fed_press_monetary", "observed_at": "2026-12-18T00:05:00Z", "file": "fed_monetary_1.xml", "note": "slow feed re-sends the old text; correction must be kept"},
+    {"source": "fed_press_all",      "observed_at": "2026-12-18T01:05:00Z", "file": "fed_broken.xml",     "note": "truncated XML; parse error"},
+    {"source": "fed_press_all",      "observed_at": "2026-12-18T03:00:00Z", "file": "fed_all_3.xml",      "note": "after 07:00 IST (01:30 UTC): must not leak into the 07:00 IST digest"}
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "mode": "SYNTHETIC",
+  "description": "Fictional company results (INR crore), shareholding and fund factsheets for tests. Not real data.",
+  "companies": [
+    {"instrument_id": "ZX-PAINTS", "isin": "ZZZAVX000033", "name": "Zavix Example Paints Ltd (FICTIONAL)", "sector": "paints"},
+    {"instrument_id": "ZX-PEER-PAINT-A", "isin": "ZZZAVX000132", "name": "Zavix Peer Paint A Ltd (FICTIONAL)", "sector": "paints"},
+    {"instrument_id": "ZX-PEER-PAINT-B", "isin": "ZZZAVX000140", "name": "Zavix Peer Paint B Ltd (FICTIONAL)", "sector": "paints"},
+    {"instrument_id": "ZX-UPSTREAM", "isin": "ZZZAVX000017", "name": "Zavix Example Upstream Ltd (FICTIONAL)", "sector": "upstream_oil_gas"},
+    {"instrument_id": "ZX-ITSERV", "isin": "ZZZAVX000041", "name": "Zavix Example IT Services Ltd (FICTIONAL)", "sector": "it_services"}
+  ],
+  "results": [
+    {"instrument_id": "ZX-PAINTS", "period_end": "2025-09-30", "filed_at": "2025-11-08T10:00:00Z", "revenue": "1200", "ebitda": "240", "net_profit": "150", "eps": "15.00", "source": "synthetic"},
+    {"instrument_id": "ZX-PAINTS", "period_end": "2025-12-31", "filed_at": "2026-02-07T10:00:00Z", "revenue": "1250", "ebitda": "245", "net_profit": "152", "eps": "15.20", "source": "synthetic"},
+    {"instrument_id": "ZX-PAINTS", "period_end": "2026-03-31", "filed_at": "2026-05-09T10:00:00Z", "revenue": "1180", "ebitda": "220", "net_profit": "135", "eps": "13.50", "source": "synthetic"},
+    {"instrument_id": "ZX-PAINTS", "period_end": "2026-06-30", "filed_at": "2026-08-08T10:00:00Z", "revenue": "1300", "ebitda": "230", "net_profit": "140", "eps": "14.00", "source": "synthetic"},
+    {"instrument_id": "ZX-PAINTS", "period_end": "2026-09-30", "filed_at": "2026-11-07T10:00:00Z", "revenue": "1320", "ebitda": "211.2", "net_profit": "118", "eps": "11.80", "source": "synthetic"},
+    {"instrument_id": "ZX-PAINTS", "period_end": "2026-06-30", "filed_at": "2026-11-20T10:00:00Z", "revenue": "1300", "ebitda": "230", "net_profit": "132", "eps": "13.20", "source": "synthetic restatement of the June quarter"},
+
+    {"instrument_id": "ZX-PEER-PAINT-A", "period_end": "2026-09-30", "filed_at": "2026-11-12T10:00:00Z", "revenue": "800", "ebitda": "148", "net_profit": "90", "eps": "9.00", "source": "synthetic"},
+    {"instrument_id": "ZX-PEER-PAINT-B", "period_end": "2026-09-30", "filed_at": "2026-11-13T10:00:00Z", "revenue": "500", "ebitda": "95", "net_profit": "55", "eps": "5.50", "source": "synthetic"},
+
+    {"instrument_id": "ZX-UPSTREAM", "period_end": "2026-03-31", "filed_at": "2026-05-12T10:00:00Z", "revenue": "2100", "ebitda": "380", "net_profit": "20", "eps": "0.70", "source": "synthetic"},
+    {"instrument_id": "ZX-UPSTREAM", "period_end": "2026-06-30", "filed_at": "2026-08-12T10:00:00Z", "revenue": "1900", "ebitda": "300", "net_profit": "-12", "eps": "-0.40", "source": "synthetic"},
+    {"instrument_id": "ZX-UPSTREAM", "period_end": "2026-09-30", "filed_at": "2026-11-11T10:00:00Z", "revenue": "2250", "ebitda": "420", "net_profit": "45", "eps": "1.50", "source": "synthetic"},
+
+    {"instrument_id": "ZX-ITSERV", "period_end": "2025-09-30", "filed_at": "2025-10-15T10:00:00Z", "revenue": "4000", "ebitda": "1000", "net_profit": "700", "eps": "7.00", "source": "synthetic"},
+    {"instrument_id": "ZX-ITSERV", "period_end": "2025-12-31", "filed_at": "2026-01-14T10:00:00Z", "revenue": "4100", "ebitda": "1025", "net_profit": "715", "eps": "7.15", "source": "synthetic"},
+    {"instrument_id": "ZX-ITSERV", "period_end": "2026-03-31", "filed_at": "2026-04-16T10:00:00Z", "revenue": "4150", "ebitda": "1040", "net_profit": "720", "eps": "7.20", "source": "synthetic"},
+    {"instrument_id": "ZX-ITSERV", "period_end": "2026-06-30", "filed_at": "2026-07-15T10:00:00Z", "revenue": "4200", "ebitda": "1050", "net_profit": "730", "eps": "7.30", "source": "synthetic"},
+    {"instrument_id": "ZX-ITSERV", "period_end": "2026-09-30", "filed_at": "2026-10-14T10:00:00Z", "revenue": "4300", "ebitda": "1075", "net_profit": "745", "eps": "7.45", "source": "synthetic"},
+    {"instrument_id": "ZX-ITSERV", "period_end": "2026-12-31", "filed_at": "2027-01-13T10:00:00Z", "revenue": "4500", "ebitda": "1125", "net_profit": "780", "eps": "7.80", "source": "synthetic (filed in the future - must be invisible)"}
+  ],
+  "shareholding": [
+    {"instrument_id": "ZX-PAINTS", "quarter_end": "2026-06-30", "filed_at": "2026-07-20T10:00:00Z", "promoter_pct": "52.40", "pledged_pct": "0.00", "fii_pct": "18.10", "dii_pct": "12.00", "public_pct": "17.50", "source": "synthetic"},
+    {"instrument_id": "ZX-PAINTS", "quarter_end": "2026-09-30", "filed_at": "2026-10-20T10:00:00Z", "promoter_pct": "50.30", "pledged_pct": "3.50", "fii_pct": "19.20", "dii_pct": "12.50", "public_pct": "18.00", "source": "synthetic"},
+    {"instrument_id": "ZX-ITSERV", "quarter_end": "2026-06-30", "filed_at": "2026-07-20T10:00:00Z", "promoter_pct": "60.00", "pledged_pct": "0.00", "fii_pct": "20.00", "dii_pct": "10.00", "public_pct": "10.00", "source": "synthetic"},
+    {"instrument_id": "ZX-ITSERV", "quarter_end": "2026-09-30", "filed_at": "2026-10-20T10:00:00Z", "promoter_pct": "60.00", "pledged_pct": "0.00", "fii_pct": "19.40", "dii_pct": "10.50", "public_pct": "10.10", "source": "synthetic"}
+  ],
+  "factsheets": [
+    {"fund_id": "ZX-INDEXFUND", "fund_name": "Zavix Example Index Fund (FICTIONAL)", "category": "Index fund",
+     "portfolio_as_of": "2026-08-31", "published_at": "2026-09-10T10:00:00Z", "cash_pct": "2.00",
+     "mandate": {"min_equity_pct": "95", "max_single_stock_pct": "35"}, "source": "synthetic (old factsheet)",
+     "holdings": [
+       {"name": "Zavix Example Bank Ltd (FICTIONAL)", "isin": "ZZZAVX000090", "sector": "banks", "weight_pct": "40.00"},
+       {"name": "Zavix Example Paints Ltd (FICTIONAL)", "isin": "ZZZAVX000033", "sector": "paints", "weight_pct": "20.00"},
+       {"name": "Zavix Example Autos Ltd (FICTIONAL)", "isin": "ZZZAVX000108", "sector": "autos", "weight_pct": "38.00"}
+     ]},
+    {"fund_id": "ZX-INDEXFUND", "fund_name": "Zavix Example Index Fund (FICTIONAL)", "category": "Index fund",
+     "portfolio_as_of": "2026-11-30", "published_at": "2026-12-10T10:00:00Z", "cash_pct": "1.50",
+     "mandate": {"min_equity_pct": "95", "max_single_stock_pct": "35"}, "source": "synthetic (current factsheet)",
+     "holdings": [
+       {"name": "Zavix Example Bank Ltd (FICTIONAL)", "isin": "ZZZAVX000090", "sector": "banks", "weight_pct": "30.00"},
+       {"name": "Zavix Example Autos Ltd (FICTIONAL)", "isin": "ZZZAVX000108", "sector": "autos", "weight_pct": "15.00"},
+       {"name": "Zavix Example Finance Ltd (FICTIONAL)", "isin": "ZZZAVX000116", "sector": "nbfc", "weight_pct": "10.00"},
+       {"name": "Zavix Example IT Services Ltd (FICTIONAL)", "isin": "ZZZAVX000041", "sector": "it_services", "weight_pct": "12.00"},
+       {"name": "Zavix Example Paints Ltd (FICTIONAL)", "isin": "ZZZAVX000033", "sector": "paints", "weight_pct": "8.50"},
+       {"name": "Zavix Example Upstream Ltd (FICTIONAL)", "isin": "ZZZAVX000017", "sector": "upstream_oil_gas", "weight_pct": "6.00"},
+       {"name": "Zavix Example Conglomerate Ltd (FICTIONAL)", "isin": "ZZZAVX000124", "sector": null, "weight_pct": "17.00"}
+     ]},
+    {"fund_id": "ZX-FLEXIFUND", "fund_name": "Zavix Example Flexi Cap Fund (FICTIONAL)", "category": "Flexi cap",
+     "portfolio_as_of": "2026-06-30", "published_at": "2026-07-10T10:00:00Z", "cash_pct": "6.00",
+     "mandate": {"min_equity_pct": "65"}, "source": "synthetic (stale)",
+     "holdings": [
+       {"name": "Zavix Example Bank Ltd (FICTIONAL)", "isin": "ZZZAVX000090", "sector": "banks", "weight_pct": "25.00"},
+       {"name": "Zavix Example IT Services Ltd (FICTIONAL)", "isin": "ZZZAVX000041", "sector": "it_services", "weight_pct": "20.00"},
+       {"name": "Zavix Example Paints Ltd (FICTIONAL)", "isin": "ZZZAVX000033", "sector": "paints", "weight_pct": "15.00"}
+     ]}
+  ]
+}
