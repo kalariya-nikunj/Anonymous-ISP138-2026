@@ -1,8 +1,0 @@
-{
-  "_note": "SYNTHETIC FIXTURE - fictional data for UI development only. Not real financial information.",
-  "error": {
-    "code": "UNAVAILABLE",
-    "message": "Database unreachable (synthetic example).",
-    "request_id": "req_syn_1"
-  }
-}

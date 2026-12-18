@@ -1,9 +1,0 @@
-# Advisory on the free plan (manual review gate). See docs/TEAM-RESPONSIBILITIES.md
-/collector/        @kalariya-nikunj
-/db/               @kalariya-nikunj
-/config/           @kalariya-nikunj
-/fixtures/         @kalariya-nikunj
-/web/              @aaryankumarp-hash
-/contracts/        @kalariya-nikunj @aaryankumarp-hash
-/docs/API-CONTRACTS.md @kalariya-nikunj @aaryankumarp-hash
-/references/       @kalariya-nikunj
