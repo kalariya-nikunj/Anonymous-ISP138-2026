@@ -214,6 +214,24 @@ async function portfolioPage(ws) {
   ws.append(p.watchlist.length ? list(p.watchlist.map((w) => `${w.name} · ${w.sector}`)) : empty("Empty."));
   ws.append(head("Gaps"));
   ws.append(p.gaps.length ? list(p.gaps) : empty("None."));
+  await practiceBooks(ws);
+}
+
+async function practiceBooks(ws) {
+  const d = await api("/api/paper");
+  ws.append(head("Practice books (virtual money)", "Paper trading only - no real orders. Fills are modelled from daily bars. Place orders with zavix-paper."));
+  if (!d.available || !d.books.length) { ws.append(empty("No practice books yet. Run: .\\.venv\\Scripts\\zavix-paper demo")); return; }
+  for (const b of d.books) {
+    ws.append(summary([["Book", `${b.book} (${b.kind})`], ["Replay date", b.replay_date], ["Value (" + d.prices + ")", b.value],
+      ["Free cash", b.cash], ["Set aside", b.reserved], ["Mode", b.mode + (b.kill_switch ? " · KILL SWITCH ON" : "")],
+      ["Books balance", b.reconciled ? "yes" : "NO", b.reconciled ? "up" : "down"]]));
+    if (b.snapshot) ws.append(h("p", { class: "muted" }, b.snapshot));
+    if (b.positions.length) ws.append(table(["Instrument", "Units", "Set aside", "Last close", "Value"],
+      b.positions.map((r) => [r.instrument, r.units, r.reserved, r.price, h("span", { class: "num" }, r.value)])));
+    if (b.fills.length) ws.append(list(b.fills.map((f) => `${f.date} · ${f.text} · ${f.note}`)));
+    if (b.orders.length) ws.append(list(b.orders.map((o) => `#${o.id} ${o.text} → ${o.status} (${o.filled} filled)${o.reason ? " - " + o.reason : ""}`)));
+    if (!b.reconciled) ws.append(list(b.problems));
+  }
 }
 
 async function marketPage(ws) {

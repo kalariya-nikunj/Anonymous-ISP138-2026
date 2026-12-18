@@ -25,6 +25,7 @@ fixtures/portfolio/     SYNTHETIC sample portfolio (fictional companies)
 tests/                  automated tests (all offline)
 web/static/             the local website (prototype.css copied unchanged + app.css/app.js)
 src/zavix/web/          website server and view model (read-only, 127.0.0.1)
+src/zavix/paper/        paper-trading simulator (virtual money; fees and settings in config/paper_fees.toml)
 scripts/                PowerShell demo scripts
 data/                   your local databases and reports (git-ignored, private)
 references/             your original prototype and sketches (read-only, git-ignored)
@@ -282,3 +283,29 @@ With your real collected data (and optionally your portfolio and the specialist 
 ```powershell
 .\.venv\Scripts\zavix-web --as-of (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz")
 ```
+
+## Paper trading (virtual money only)
+
+Practice books with a double-entry ledger in paise. Orders: market, limit, stop-loss, stop-limit and trailing stop, as day or good-till-cancelled. Placing an order **sets aside** the cash (buys) or the shares (sells), so two sells can never sell more than you own. Fills are **modelled from daily bars** and deliberately cautious: a stop that is triggered is not automatically filled (a gap below it fills at the worse open; a stock locked at its lower circuit has no buyers), a limit price that is only touched does not fill, and thin volume gives partial fills. Fees use **illustrative** rates in `config/paper_fees.toml` - replace them with your broker's. You stay in control: manual or approval mode, a kill switch, size limits for buying (never for selling). Automatic trading is refused. Orders on your manual (real) book are refused by the program and by the database itself.
+
+Replay a fictional autumn that exercises every rule (separate demo database):
+
+```powershell
+.\.venv\Scripts\zavix-paper demo
+```
+
+Use the sample practice book yourself (amounts in rupees; `--key` is any unique name for the order, so sending it twice does nothing extra):
+
+```powershell
+.\.venv\Scripts\zavix-paper setup PAPER-1 --start 2026-09-28
+```
+
+```powershell
+.\.venv\Scripts\zavix-paper order PAPER-1 buy ZX-UPSTREAM 50 --key first-buy --validity gtc
+```
+
+```powershell
+.\.venv\Scripts\zavix-paper step PAPER-1 --until 2026-10-30
+```
+
+Other commands: `status`, `approve`, `cancel`, `mode`, `kill`, `reset --yes`, `clone`, `reconcile`, `backup`, `restore`. The website's Portfolio page shows the practice books (read-only).

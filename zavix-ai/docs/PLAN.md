@@ -71,6 +71,16 @@ Scheduler (Windows Task Scheduler, only after approval) runs 01→02→03→04. 
 
 Double-entry journal in paise, orders/reservations/fills, stops that can fail to fill, clone isolation, reset per paper book only, tax scenarios, CSV/XLSX/PDF export.
 
+| Part | Status |
+|---|---|
+| Ledger, orders, reservations, modelled fills, splits, clone, reset, kill switch, limits, backup/restore, reconcile (`zavix-paper`) | **built, awaiting review** |
+| Read-only practice-book view on the local website | **built** |
+| Placing orders from the website (needs write requests with CSRF protection - decision 0002) | not started |
+| Automatic mode (tested rule, loss limits, explicit activation per book) | not started - deliberately refused for now |
+| Practice IPO applications and allotment | not started |
+| Tax scenarios and CSV/XLSX/PDF exports | not started (needs verified, versioned tax rules) |
+| Encrypted backups | not started (no encryption in the standard library; Windows Home has no BitLocker) |
+
 ## Milestone 5 — Local website
 
 FastAPI bound to localhost, then React + TypeScript + Vite reusing the prototype's CSS look (dark glass panels, Inter/SF font stack, green/red/amber accents). Every quote shows source, mode and age.

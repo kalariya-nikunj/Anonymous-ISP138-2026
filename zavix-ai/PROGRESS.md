@@ -372,6 +372,40 @@ Milestone 4: ledger and paper-trading simulator (virtual money only) - or Milest
 
 Milestone 4: ledger and paper-trading simulator, then its pages in this site.
 
+## Session 13 · 18 Dec 2026 · Upload, then Milestone 4: paper-trading simulator
+
+### Upload to GitHub (owner's request)
+
+All work was pushed to the shared team repository **Anonymous-ISP138-2026**, inside a new `zavix-ai/` folder on `main` (commit `b3005f2`), on top of the team's latest commit. Verified before pushing: 146 files added, 0 changed, 0 deleted, nothing outside `zavix-ai/` touched, no secrets, no private folders (`data/`, `references/`, `.venv/` stay local). Normal fast-forward push, no force. The repository is **public**. Because the local project sits at the top level while GitHub has it in `zavix-ai/`, later uploads must repeat the same folder method (a plain `git push` would be refused).
+
+### Simulator completed
+
+- `src/zavix/paper/`: double-entry ledger in paise (every entry balances per asset; balances are always computed from postings), orders (market, limit, stop, stop-limit, trailing; day or GTC), **reservations** of cash and units at placement, idempotent request keys, approval mode with expiry, kill switch, buy-side size limits rechecked at fill, stale-price and unsupported-order refusals, replay clock that never goes back, split handling (units × factor, same cost; open orders on that stock cancelled on the ex-date), FIFO lots, clones of the manual book (copied once at original cost, snapshot valuation recorded), reset of one paper book (old history kept), backup/restore with the SQLite backup method, reconcile.
+- Fill rules (`rules.py`, pure functions): modelled from daily bars, cautious - market at the open plus slippage, ticks rounded against you; limit fills only when traded through (touch = no fill); a triggered stop fills at the worse open after a gap; nothing fills into a locked circuit; volume cap gives partial fills; trailing stop checks the old trigger before raising it. Illustrative fees in `config/paper_fees.toml`.
+- Manual books are protected twice: the program refuses, and a database trigger refuses any order row for a non-paper book.
+- `zavix-paper` command; read-only "Practice books" section on the website's Portfolio page.
+
+### Problem found and fixed
+
+My first version applied size limits to **sells** too, so a position already above the limit could not be sold - a risk control that traps you in the risk. Limits now cap only added exposure; a regression test covers it. Also fixed: the clone note showed raw paise and mixed "not copied" with "no price".
+
+### Tests run
+
+`.\.venv\Scripts\python -m pytest` → **362 passed** (37 new). Blueprint checks: every balance reconciles (live and restored copy), duplicate requests make one order and one reservation, a stop gapped through on the −78% crash fills at the worse open, simultaneous sells cannot oversell, blocked funds stop a second buy, the clone never changes the manual lots, reset touches only the chosen book, restore refuses to overwrite silently. Each fill rule is checked by hand (lower-circuit lock, touch-only limit, partial fill, trailing order of events, exact fees).
+
+### Known gaps
+
+- Orders can't be placed from the website yet (needs write requests with CSRF protection).
+- No automatic mode, practice IPO applications, tax scenarios or exports yet.
+- Backups are **not encrypted** (no encryption in Python's standard library; Windows Home has no BitLocker) - keep them on this computer.
+- Fills are modelled from daily bars only: no intraday path, no order book, no exact queue position.
+- Fee rates are illustrative, not verified.
+- No exchange holiday calendar: a session is any day with bars in the file.
+
+### Next milestone
+
+Owner's choice: website order entry (with CSRF protection), tax scenarios and exports, or a permitted real price source.
+
 ---
 
 ### Known gaps

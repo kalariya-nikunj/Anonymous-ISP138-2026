@@ -124,6 +124,24 @@ def test_overly_long_questions_are_cut(api):
     assert status == 200
 
 
+def test_practice_books_view_is_read_only_and_reconciled(briefing, tmp_path):
+    from zavix.paper.cli import run_demo
+    db = tmp_path / "paper.db"
+    assert run_demo(db, out=lambda *_: None) == []
+    before = db.read_bytes()
+    status, d = Api(briefing, {}, paper_db=db).get("/api/paper", {})
+    assert status == 200 and d["available"] and d["prices"] == "SYNTHETIC"
+    books = {b["book"]: b for b in d["books"]}
+    assert set(books) == {"PAPER-1", "CLONE-1"} and all(b["reconciled"] for b in books.values())
+    assert books["PAPER-1"]["cash"] == "₹10,00,000.00"  # after its reset
+    assert "snapshot of MANUAL-1" in books["CLONE-1"]["snapshot"]
+    assert db.read_bytes() == before  # looking never changes the ledger
+
+
+def test_no_paper_database_is_said_plainly(api):
+    assert api.get("/api/paper", {}) == (200, {"available": False})
+
+
 # ---------------------------------------------------------------- the server's safety rules
 
 def test_server_listens_on_this_computer_only(server):

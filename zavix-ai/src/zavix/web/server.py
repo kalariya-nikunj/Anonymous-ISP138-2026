@@ -46,8 +46,8 @@ SECURITY_HEADERS = {
 class Api:
     """All answers the site can give. Pure functions of one reviewed Briefing (computed once at start-up)."""
 
-    def __init__(self, briefing: Briefing, config: dict):
-        self.b, self.config = briefing, config
+    def __init__(self, briefing: Briefing, config: dict, paper_db: Path | None = None):
+        self.b, self.config, self.paper_db = briefing, config, paper_db
 
     def get(self, path: str, query: dict[str, list[str]]) -> tuple[int, object]:
         b = self.b
@@ -61,6 +61,7 @@ class Api:
             "/api/ipos": lambda: vm.ipos(b),
             "/api/uncertain": lambda: vm.uncertain(b),
             "/api/search": lambda: {"items": vm.search_index(b)},
+            "/api/paper": lambda: vm.paper(self.paper_db, b.inputs.bars),
         }
         if path in routes:
             return 200, routes[path]()

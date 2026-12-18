@@ -230,6 +230,47 @@ def uncertain(b: Briefing) -> dict:
     return {"gaps": list(dict.fromkeys(gaps)), "not_monitored": b.digest.not_covered, "run": b.run_record}
 
 
+def paper(paper_db: Path | None, bars_file: Path | None) -> dict:
+    """Practice books (virtual money) - read-only view of the paper-trading ledger."""
+    if not paper_db or not Path(paper_db).exists() or not bars_file:
+        return {"available": False}
+    from zavix.agents.technical.models import load_file as load_bars
+    from zavix.paper import engine as E
+    from zavix.portfolio.store import connect
+
+    conn = connect(paper_db)
+    try:
+        E.init(conn)
+        market = E.market_from(load_bars(bars_file))
+        books = []
+        for s in conn.execute("SELECT * FROM paper_settings ORDER BY book_id").fetchall():
+            book, day = s["book_id"], s["sim_date"]
+            free, res = E.cash(conn, book)
+            rows = []
+            for iid, (f, r) in sorted(E.positions(conn, book).items()):
+                last = market.last_bar(iid, day) if day else None
+                rows.append({"instrument": iid, "units": str(f + r), "reserved": str(r),
+                             "price": f"₹{last.close / 100:,.2f} ({last.date})" if last else "no price",
+                             "value": format_inr(last.close * (f + r)) if last else "unknown"})
+            orders = [{"id": o["order_id"], "text": f"{o['side']} {o['qty']} {o['instrument_id']} {o['type']}",
+                       "status": o["status"], "filled": o["filled_qty"], "reason": o["reason"]}
+                      for o in conn.execute("SELECT * FROM orders WHERE book_id=? AND epoch=? ORDER BY order_id DESC "
+                                            "LIMIT 10", (book, s["epoch"]))]
+            fills = [{"date": f["sim_date"], "text": f"order {f['order_id']}: {f['qty']} @ ₹{f['price_paise'] / 100:,.2f}"
+                      f" (fees ₹{f['fees_paise'] / 100:,.2f})", "note": f["note"]}
+                     for f in conn.execute("SELECT f.* FROM fills f JOIN orders o ON o.order_id=f.order_id WHERE "
+                                           "o.book_id=? AND o.epoch=? ORDER BY f.fill_id DESC LIMIT 6", (book, s["epoch"]))]
+            problems = E.reconcile(conn, book)
+            books.append({"book": book, "kind": E.book_kind(conn, book), "replay_date": day or "not started",
+                          "mode": s["mode"], "kill_switch": bool(s["kill_switch"]), "cash": format_inr(free),
+                          "reserved": format_inr(res), "value": format_inr(E.equity(conn, book, market, day)) if day else "-",
+                          "positions": rows, "orders": orders, "fills": fills, "snapshot": s["snapshot_note"] or "",
+                          "reconciled": not problems, "problems": problems})
+        return {"available": True, "books": books, "prices": market.mode}
+    finally:
+        conn.close()
+
+
 def search_index(b: Briefing) -> list[dict]:
     """What the search box can find: holdings, watched stocks, charted stocks, IPOs (all local)."""
     items = []

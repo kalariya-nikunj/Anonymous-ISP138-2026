@@ -1,0 +1,23 @@
+# Paper trading (virtual money only) - fee and simulation assumptions.
+#
+# The fee rates below are ILLUSTRATIVE ASSUMPTIONS for delivery equity trades, so that virtual results are not
+# fee-free. Real charges differ by broker and change over time. Replace them with the figures on your own broker's
+# contract note before reading anything into virtual profits. Nothing here is a real charge.
+
+[fees]
+brokerage_pct = "0"              # % of trade value (many discount brokers charge nothing for delivery)
+brokerage_max_rupees = "20"      # cap per order, if a percentage is charged
+stt_pct_buy = "0.1"              # securities transaction tax on buys
+stt_pct_sell = "0.1"             # and on sells
+exchange_txn_pct = "0.00297"     # exchange transaction charge
+sebi_fee_per_crore_rupees = "10" # SEBI turnover fee
+stamp_duty_pct_buy = "0.015"     # stamp duty, buys only
+gst_pct = "18"                   # GST on brokerage + exchange + SEBI fees
+
+[simulation]
+slippage_bps = 10                # market and stop fills are 0.10% worse than the reference price
+participation_pct = "10"         # at most this % of a day's volume can fill one order (rest stays open)
+buy_reserve_buffer_pct = "5"     # cash reserved for market/stop buys = last close + this buffer + fees
+stale_after_sessions = 3         # refuse orders if the last price is older than this many sessions
+default_max_order_pct = "20"     # one order may not exceed this % of the book's value
+default_max_position_pct = "35"  # one position may not exceed this % of the book's value (checked again at fill)
