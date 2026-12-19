@@ -40,6 +40,47 @@ def answer_text(briefing, question: str, lang: str = "auto", detailed: bool | No
     return render(build_answer(briefing, intent), language, detail)
 
 
+PORTFOLIO_LEVEL = {"changes", "portfolio", "impact", "risk", "uncertain", "summary"}
+
+
+def chat_reply(index, briefing, question: str, lang: str = "auto", detailed: bool | None = None):
+    """The chat's routing. Orders are refused first. A question that names a stock, fund, ETF or IPO, or asks about the
+    market in general, goes to the RAG search; portfolio-level questions (what changed, my portfolio, risk...) keep the
+    reviewed section answers. If the search finds nothing, the older keyword answer is tried before giving up."""
+    from . import rag
+    intent = detect_intent(question)
+    detail = wants_detail(question) if detailed is None else detailed
+    if intent == "order":
+        return rag.ChatReply(answer_text(briefing, question, lang, detail), detect_language(question) if lang == "auto" else lang,
+                             "refused", True, [])
+    if intent in PORTFOLIO_LEVEL and not index.named(question):
+        return rag.ChatReply(answer_text(briefing, question, lang, detail), detect_language(question) if lang == "auto" else lang,
+                             "briefing", True, [])
+    reply = rag.answer(index, briefing, question, lang, detail)
+    if reply.mode == "none" and intent != "help":
+        return rag.ChatReply(answer_text(briefing, question, lang, detail), reply.language, "briefing", True, [])
+    return reply
+
+
+def _lab_briefing(a):
+    from zavix.lab import Lab
+    lab = Lab(a.lab_dir) if a.lab_dir else Lab()
+    return lab, lab.briefing()
+
+
+def cmd_chat(a) -> int:
+    from . import rag
+    lab, b = _lab_briefing(a)
+    index = rag.Index(rag.build_chunks(lab.path, b))
+    if a.sources:
+        for x in rag.passages(index, a.question):
+            print(f"{x['score']:7.2f}  {x['id']:28} {x['kind']:7} {x['verdict']:8} {x['citation']}")
+        return 0
+    r = chat_reply(index, b, a.question, a.lang, True if a.detailed else None)
+    _emit(r.text + (f"\n\n[mode: {r.mode} - grounded: {r.grounded} - sources: {', '.join(s['id'] for s in r.sources) or 'none'}]"), a.out)
+    return 0
+
+
 def _briefing(a):
     if a.demo:
         return briefing_cli.build_demo_briefing()
@@ -87,6 +128,14 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--prices", type=Path, default=None)
     c.add_argument("--out", type=Path, default=None)
     c.set_defaults(func=cmd_ask)
+    c = sub.add_parser("chat", help="ask the RAG chatbot about the synthetic market (stocks, funds, ETFs, IPOs, news, calendar)")
+    c.add_argument("question")
+    c.add_argument("--lang", choices=("auto",) + LANGUAGES, default="auto")
+    c.add_argument("--detailed", action="store_true")
+    c.add_argument("--sources", action="store_true", help="show only what retrieval found, with scores")
+    c.add_argument("--lab-dir", type=Path, default=None, help="synthetic dataset folder (default data/lab)")
+    c.add_argument("--out", type=Path, default=None)
+    c.set_defaults(func=cmd_chat)
     c = sub.add_parser("demo", help="the same summary in four languages, plus an order request")
     c.add_argument("--detailed", action="store_true")
     c.add_argument("--out", type=Path, default=None)

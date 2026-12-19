@@ -4,14 +4,58 @@
     {
       "name": "prototype",
       "runtimeExecutable": "D:\\Zavix AI\\.venv\\Scripts\\python.exe",
-      "runtimeArgs": ["-m", "http.server", "8701", "--bind", "127.0.0.1", "--directory", "D:\\Zavix AI\\references"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8701",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "D:\\Zavix AI\\references"
+      ],
       "port": 8701
     },
     {
       "name": "zavix-web",
       "runtimeExecutable": "D:\\Zavix AI\\.venv\\Scripts\\zavix-web.exe",
-      "runtimeArgs": ["--demo", "--port", "8765"],
+      "runtimeArgs": [
+        "--demo",
+        "--port",
+        "8765"
+      ],
       "port": 8765
+    },
+    {
+      "name": "zavix-web-e2e",
+      "runtimeExecutable": "D:\\Zavix AI\\.venv\\Scripts\\zavix-web.exe",
+      "runtimeArgs": [
+        "--portfolio-db",
+        "D:\\Zavix AI\\data\\e2e\\real_portfolio.db",
+        "--port",
+        "8766"
+      ],
+      "port": 8766
+    },
+    {
+      "name": "showcase",
+      "runtimeExecutable": "D:\\Zavix AI\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": [
+        "D:\\Zavix AI\\showcase\\serve.py",
+        "--dev"
+      ],
+      "port": 8770
+    },
+    {
+      "name": "zavix-web-test",
+      "runtimeExecutable": "D:\\Zavix AI\\.venv\\Scripts\\zavix-web.exe",
+      "runtimeArgs": [
+        "--demo",
+        "--lab-dir",
+        "D:\\Zavix AI\\data\\lab_test",
+        "--port",
+        "8767"
+      ],
+      "port": 8767
     }
   ]
 }

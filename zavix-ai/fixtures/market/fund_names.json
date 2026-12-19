@@ -1,0 +1,155 @@
+{
+ "note": "Fund names, fund houses and categories only. All NAVs, returns, holdings and figures in Zavix are SYNTHETIC.",
+ "funds": [
+  {
+   "name": "Parag Parikh Flexi Cap Fund Direct Growth",
+   "amc": "PPFAS Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Flexi Cap"
+  },
+  {
+   "name": "HDFC Flexi Cap Fund Direct Growth",
+   "amc": "HDFC Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Flexi Cap"
+  },
+  {
+   "name": "HDFC Mid Cap Fund Direct Growth",
+   "amc": "HDFC Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Mid Cap"
+  },
+  {
+   "name": "HDFC Balanced Advantage Fund Direct Growth",
+   "amc": "HDFC Mutual Fund",
+   "category": "Hybrid",
+   "subCategory": "Balanced Advantage"
+  },
+  {
+   "name": "ICICI Prudential Large Cap Fund Direct Growth",
+   "amc": "ICICI Prudential Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Large Cap"
+  },
+  {
+   "name": "Nippon India Small Cap Fund Direct Growth",
+   "amc": "Nippon India Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Small Cap"
+  },
+  {
+   "name": "ICICI Prudential Balanced Advantage Fund Direct Growth",
+   "amc": "ICICI Prudential Mutual Fund",
+   "category": "Hybrid",
+   "subCategory": "Balanced Advantage"
+  },
+  {
+   "name": "Kotak Mid Cap Fund Direct Growth",
+   "amc": "Kotak Mahindra Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Mid Cap"
+  },
+  {
+   "name": "ICICI Prudential Value Fund Direct Growth",
+   "amc": "ICICI Prudential Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Value"
+  },
+  {
+   "name": "Kotak Flexi Cap Fund Direct Growth",
+   "amc": "Kotak Mahindra Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Flexi Cap"
+  },
+  {
+   "name": "Nippon India Growth Mid Cap Fund Direct Growth",
+   "amc": "Nippon India Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Mid Cap"
+  },
+  {
+   "name": "SBI Contra Fund Direct Growth",
+   "amc": "SBI Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Contra"
+  },
+  {
+   "name": "Motilal Oswal Midcap Fund Direct Growth",
+   "amc": "Motilal Oswal Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Mid Cap"
+  },
+  {
+   "name": "Mirae Asset Large & Midcap Fund Direct Growth",
+   "amc": "Mirae Asset Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Large & Mid Cap"
+  },
+  {
+   "name": "Nippon India Large Cap Fund Direct Growth",
+   "amc": "Nippon India Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Large Cap"
+  },
+  {
+   "name": "Mirae Asset Large Cap Fund Direct Growth",
+   "amc": "Mirae Asset Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Large Cap"
+  },
+  {
+   "name": "HDFC Small Cap Fund Direct Growth",
+   "amc": "HDFC Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Small Cap"
+  },
+  {
+   "name": "HDFC Large Cap (Top 100) Fund Direct Growth",
+   "amc": "HDFC Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Large Cap"
+  },
+  {
+   "name": "UTI Nifty 50 Index Fund Direct Growth",
+   "amc": "UTI Mutual Fund",
+   "category": "Index",
+   "subCategory": "Index"
+  },
+  {
+   "name": "Quant Small Cap Fund Direct Growth",
+   "amc": "Quant Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Small Cap"
+  },
+  {
+   "name": "Mirae Asset ELSS Tax Saver Fund Direct Growth",
+   "amc": "Mirae Asset Mutual Fund",
+   "category": "Equity",
+   "subCategory": "ELSS"
+  },
+  {
+   "name": "Bandhan Small Cap Fund Direct Growth",
+   "amc": "Bandhan Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Small Cap"
+  },
+  {
+   "name": "Quant ELSS Tax Saver Fund Direct Growth",
+   "amc": "Quant Mutual Fund",
+   "category": "Equity",
+   "subCategory": "ELSS"
+  },
+  {
+   "name": "Quant Flexi Cap Fund Direct Growth",
+   "amc": "Quant Mutual Fund",
+   "category": "Equity",
+   "subCategory": "Flexi Cap"
+  },
+  {
+   "name": "HDFC Floating Rate Debt Fund Direct Growth",
+   "amc": "HDFC Mutual Fund",
+   "category": "Debt",
+   "subCategory": "Debt"
+  }
+ ]
+}

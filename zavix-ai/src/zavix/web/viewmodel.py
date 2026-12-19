@@ -117,7 +117,16 @@ def briefing(b: Briefing) -> dict:
                            "watched": m.watched})
     held_back = [{"verdict": r.verdict.word, "text": r.claim.text, "reasons": [f.message for f in r.findings]}
                  for r in b.reviews.values() if r.verdict >= Verdict.WITHHOLD]
-    return {"changes": changes, "older_first_seen": len(b.digest.backlog), "drivers": drivers, "impact": impact,
+    news = []
+    for n in b.news:
+        r = b.reviews.get(f"A01N:{n['id']}")
+        if r is None:
+            continue
+        news.append({"headline": n["headline"], "summary": n["summary"], "category": n["category"], "sentiment": n["sentiment"],
+                     "source": n["source"], "when": fmt_ist(n["publishedAt"]), "related": n.get("relatedEntities", []),
+                     "verdict": r.verdict.word, "shown": r.verdict <= Verdict.QUALIFY,
+                     "reasons": [f.message for f in r.findings]})
+    return {"news": news, "changes": changes, "older_first_seen": len(b.digest.backlog), "drivers": drivers, "impact": impact,
             "unmatched": b.risk.unmatched_unknown if b.risk else [], "has_portfolio": b.risk is not None,
             "held_back": held_back, "contradictions": b.contradictions}
 

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Zavix AI — eight agents, one honest pipeline</title>
+<meta name="description" content="Zavix AI: eight cooperating agents that read market news, check every claim and let Indian investors practise trading with virtual money. Synthetic data demo." />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/css/site.css" />
+<script src="/vendor/supabase.js" defer></script>
+<script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a href="#/" class="logo" data-link><span class="logo-orb"></span>Zavix<b>AI</b></a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#/" data-link>Overview</a>
+      <a href="#/how" data-link>How it works</a>
+      <a href="#/demo" data-link>Live demo</a>
+      <a href="#/trust" data-link>Trust</a>
+      <a href="#/team" data-link>Team</a>
+    </nav>
+    <div class="account" id="account"></div>
+  </header>
+
+  <div class="synthetic-strip" role="note">SYNTHETIC DATA ONLY · fictional companies · virtual money · not financial advice</div>
+
+  <main id="view" tabindex="-1"></main>
+
+  <footer class="foot">
+    <span>Zavix AI · built for ISP 2026 · <span id="footTeam"></span></span>
+    <span>Not financial advice. No real orders, no real accounts, no paid APIs.</span>
+  </footer>
+</body>
+</html>

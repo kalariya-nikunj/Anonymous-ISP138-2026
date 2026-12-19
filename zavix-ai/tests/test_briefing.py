@@ -157,3 +157,18 @@ def test_cli_demo_writes_report_and_run_record(tmp_path, monkeypatch, capsys):
     assert cli.main(["--out-dir", str(tmp_path / "out"), "demo"]) == 0
     assert (tmp_path / "out" / "briefing_2026-12-18_0700_IST.md").exists()
     assert json.loads((tmp_path / "out" / "briefing_2026-12-18_0700_IST.run.json").read_text())["counts"]
+
+
+def test_regression_demo_briefing_can_rebuild_while_the_website_holds_it_open(tmp_path, monkeypatch):
+    """Found by scripts/e2e_check.py: the demo briefing deleted its events file, which Windows refuses while the
+    running website has it open - so adding a holding on the demo site crashed its refresh."""
+    from zavix.agents.event_intel.store import connect as connect_events
+    monkeypatch.setattr(cli, "DEMO_EVENTS_DB", tmp_path / "ev.db")
+    monkeypatch.setattr(portfolio_cli, "DEFAULT_DB", tmp_path / "p.db")
+    first = cli.build_demo_briefing()
+    held = connect_events(tmp_path / "ev.db")  # like the website
+    try:
+        second = cli.build_demo_briefing()
+    finally:
+        held.close()
+    assert render(first) == render(second)

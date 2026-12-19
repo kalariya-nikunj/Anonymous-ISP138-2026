@@ -37,12 +37,13 @@ HOST = "127.0.0.1"
 ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
 MAX_QUESTION = 300
 MAX_BODY = 32 * 1024
-DRAIN_LIMIT = 1024 * 1024  # bodies up to this are read and refused cleanly; bigger ones close the connection
+MAX_UPLOAD = 12 * 1024 * 1024  # data-lab uploads of synthetic files only
+DRAIN_LIMIT = MAX_UPLOAD + 1024  # bodies up to this are read and refused cleanly; bigger ones close the connection
 LANGS = {"auto", "en", "hi", "hinglish", "gu"}
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
-                                "connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; "
+                                "connect-src 'self'; font-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; "
                                 "frame-ancestors 'none'"),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
@@ -53,6 +54,18 @@ SECURITY_HEADERS = {
 }
 
 
+# The optional on-device AI page (decision 19 Dec 2026): the ONLY page allowed to run WebAssembly and to reach Hugging Face
+# (to download the model once). It is shown in a hidden same-site frame and holds no tokens, no trading screens and no data.
+AI_PAGE = "ai.html"
+AI_HEADERS = {
+    **SECURITY_HEADERS,
+    "Content-Security-Policy": ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; "
+                                "connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co; "
+                                "worker-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"),
+    "X-Frame-Options": "SAMEORIGIN",
+}
+
+
 class Api:
     """Answers for the site. Reads come from one reviewed Briefing (rebuilt after a change) and the workspace."""
 
@@ -60,6 +73,10 @@ class Api:
                  workspace: Workspace | None = None, rebuild: Callable[[], Briefing] | None = None):
         self.b, self.config, self.paper_db = briefing, config, paper_db
         self.workspace, self.rebuild = workspace, rebuild
+        self.lab = None  # the data lab (synthetic market), when the site runs on it
+        self._chat: tuple[int, object] | None = None  # (id of the briefing, search index) - rebuilt after every re-run
+        if workspace is not None:
+            workspace.api = self
         self.token = secrets.token_urlsafe(32)  # new on every start; only this site's own page can read it
         self._rebuild_lock = threading.Lock()
 
@@ -87,9 +104,22 @@ class Api:
         }
         if path in routes:
             return 200, routes[path]()
+        from . import practice
+        try:
+            answer = practice.get(self, path, query)
+        except WriteError as exc:
+            return exc.status, {"error": str(exc)}
+        if answer is not None:
+            return answer
         if path.startswith("/api/charts/"):
             data = vm.chart(b, path.removeprefix("/api/charts/"))
             return (200, data) if data else (404, {"error": "no chart for that instrument"})
+        if path == "/api/chat/sources":
+            if self.lab is None:
+                return 404, {"error": "the chat search runs only with the synthetic market (--demo)"}
+            from zavix.agents.assistant import rag
+            q = one("q").strip()[:MAX_QUESTION]
+            return (200, {"question": q, "passages": rag.passages(self.chat_index(), q)}) if q else (400, {"error": "ask a question"})
         if path == "/api/ask":
             q = one("q").strip()[:MAX_QUESTION]
             lang = one("lang", "auto")
@@ -111,9 +141,75 @@ class Api:
                 return exc.status, {"error": str(exc)}
         return 404, {"error": "not found"}
 
+    def attach(self, workspace: Workspace) -> None:
+        self.workspace, workspace.api = workspace, self
+
+    def lab_post(self, path: str, body: dict) -> tuple[int, object]:
+        """Data lab: change the synthetic dataset, then re-run all eight agents."""
+        from zavix.lab import LabError
+        lab, ws = self.lab, self.workspace
+        try:
+            with ws.lock:
+                if path == "/api/lab/scenario":
+                    lab.set_scenario(str(body.get("scenario", "")))
+                    msg = "News scenario changed"
+                elif path == "/api/lab/upload":
+                    msg = "Accepted: " + lab.upload(str(body.get("kind", "")), body.get("data"))
+                elif path == "/api/lab/regenerate":
+                    try:
+                        seed = int(str(body.get("seed", "")).strip())
+                    except ValueError:
+                        return 400, {"error": "seed must be a number from 1 to 999999"}
+                    if not 1 <= seed <= 999999:
+                        return 400, {"error": "seed must be a number from 1 to 999999"}
+                    lab.reset(seed)
+                    msg = f"New synthetic market generated from seed {seed}"
+                elif path == "/api/lab/reset":
+                    lab.reset()
+                    msg = "Back to the default synthetic dataset"
+                elif path == "/api/lab/run":
+                    msg = "All agents re-run"
+                else:
+                    return 404, {"error": "not found"}
+                if path in ("/api/lab/regenerate", "/api/lab/reset"):
+                    lab.portfolio_db()  # load the new synthetic portfolio before anything opens the database
+                    ws.reinit()
+                self.refresh()
+        except (LabError, ValueError, TypeError) as exc:
+            return 400, {"error": str(exc)}
+        return 200, {"message": msg, "steps": lab.last_steps, "run_ms": lab.last_run_ms}
+
+    def chat_index(self):
+        from zavix.agents.assistant import rag
+        key = id(self.b)
+        if self._chat is None or self._chat[0] != key:
+            self._chat = (key, rag.Index(rag.build_chunks(self.lab.path, self.b)))
+        return self._chat[1]
+
+    def chat(self, body: dict) -> tuple[int, object]:
+        """POST /api/chat {q, lang, detailed} -> the answer, the passages it came from and whether every number is grounded."""
+        from zavix.agents.assistant import cli as assistant_cli
+        q = str(body.get("q", "")).strip()[:MAX_QUESTION]
+        lang = str(body.get("lang", "auto"))
+        if not q:
+            return 400, {"error": "ask a question"}
+        if lang not in LANGS:
+            return 400, {"error": "unknown language"}
+        if self.lab is None:  # real-data mode: the older keyword assistant (no synthetic market to search)
+            return 200, {"answer": answer_text(self.b, q, lang), "mode": "briefing", "grounded": True, "sources": []}
+        r = assistant_cli.chat_reply(self.chat_index(), self.b, q, lang, bool(body.get("detailed")) or None)
+        return 200, {"answer": r.text, "language": r.language, "mode": r.mode, "grounded": r.grounded, "sources": r.sources,
+                     "facts": r.facts}
+
     def post(self, path: str, body: dict) -> tuple[int, object]:
+        if path == "/api/chat":
+            return self.chat(body)
         if self.workspace is None:
             return 404, {"error": "this site was started read-only"}
+        if path.startswith("/api/lab/"):
+            if self.lab is None:
+                return 404, {"error": "the data lab runs only with the synthetic market (--demo)"}
+            return self.lab_post(path, body)
         try:
             return 200, self.workspace.post(path, body)
         except WriteError as exc:
@@ -128,12 +224,12 @@ def make_handler(api: Api, port_ref: list[int]):
         def log_message(self, fmt, *args):  # quiet console; no request details are stored
             pass
 
-        def _send(self, status: int, body: bytes, content_type: str, cache: str = "no-store") -> None:
+        def _send(self, status: int, body: bytes, content_type: str, cache: str = "no-store", headers: dict | None = None) -> None:
             self.send_response(status)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", cache)
-            for k, v in SECURITY_HEADERS.items():
+            for k, v in (headers or SECURITY_HEADERS).items():
                 self.send_header(k, v)
             self.end_headers()
             if self.command != "HEAD":
@@ -163,7 +259,9 @@ def make_handler(api: Api, port_ref: list[int]):
             ctype = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
             if ctype.startswith("text/") or ctype in ("application/javascript",):
                 ctype += "; charset=utf-8"
-            self._send(200, file.read_bytes(), ctype)
+            big = file.suffix in (".wasm", ".mjs") or file.name.startswith("transformers.")  # the AI runtime never changes: let it cache
+            self._send(200, file.read_bytes(), ctype, "public, max-age=86400" if big else "no-store",
+                       AI_HEADERS if file.name == AI_PAGE else None)
 
         def do_HEAD(self) -> None:  # noqa: N802
             self.do_GET()
@@ -187,7 +285,8 @@ def make_handler(api: Api, port_ref: list[int]):
                 return self._json(415, {"error": "changes must be sent as JSON"})
             if not hmac.compare_digest(self.headers.get("X-Zavix-Token") or "", api.token):
                 return self._json(403, {"error": "missing or wrong page token - reload the page"})
-            if length == 0 or length > MAX_BODY:
+            limit = MAX_UPLOAD if urlsplit(self.path).path == "/api/lab/upload" else MAX_BODY
+            if length == 0 or length > limit:
                 return self._json(413, {"error": "request body missing or too large"})
             try:
                 body = json.loads(raw.decode("utf-8"))
@@ -211,6 +310,8 @@ def make_handler(api: Api, port_ref: list[int]):
 
 def make_server(api: Api, port: int) -> ThreadingHTTPServer:
     mimetypes.add_type("application/javascript", ".js")
+    mimetypes.add_type("text/javascript", ".mjs")
+    mimetypes.add_type("application/wasm", ".wasm")
     mimetypes.add_type("text/css", ".css")
     port_ref = [port]
     srv = ThreadingHTTPServer((HOST, port), make_handler(api, port_ref))

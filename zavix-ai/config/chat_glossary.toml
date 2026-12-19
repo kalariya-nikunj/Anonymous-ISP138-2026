@@ -1,0 +1,122 @@
+# Agent 08 chat glossary: words a person may use (English, Hindi, Hinglish, Gujarati) -> the English words used to
+# find passages, and (optionally) which kind of passage to prefer. A word matches when it appears anywhere in the question.
+# Edit this file to teach the chat new words; no code change needed. Native-speaker review of the Hindi/Gujarati words is advised.
+
+[concept.ipo]
+words = ["ipo", "आईपीओ", "आइपीओ", "આઈપીઓ", "આઇપીઓ", "listing", "subscription", "सब्सक्रिप्शन", "સબ્સ્ક્રિપ્શન"]
+tags = "ipo issue price band lot subscription listing"
+kind = "ipo"
+
+[concept.fund]
+words = ["mutual", "fund", "nav", "sip", "फंड", "म्यूचुअल", "एसआईपी", "ફંડ", "મ્યુચ્યુઅલ", "એસઆઈપી"]
+tags = "mutual fund nav sip"
+kind = "fund"
+
+[concept.etf]
+words = ["etf", "ईटीएफ", "ઇટીએફ", "gold", "silver", "सोना", "चांदी", "सोने", "સોનું", "ચાંદી"]
+tags = "etf exchange traded fund"
+kind = "etf"
+
+[concept.dividend]
+words = ["dividend", "डिविडेंड", "लाभांश", "ડિવિડન્ડ", "payout"]
+tags = "dividend yield payout"
+
+[concept.results]
+words = ["result", "earnings", "quarter", "revenue", "profit", "nateeje", "natije", "नतीजे", "परिणाम", "आय", "मुनाफ", "પરિણામ", "આવક", "નફો", "munafa"]
+tags = "quarterly results revenue profit earnings quarter"
+
+[concept.trend]
+words = ["trend", "chart", "rsi", "technical", "support", "resistance", "रुझान", "ट्रेंड", "चार्ट", "ચાર્ટ", "વલણ"]
+tags = "trend rsi chart support resistance"
+kind = "stock"
+
+[concept.price]
+words = ["price", "bhav", "bhaav", "kimat", "quote", "ltp", "कीमत", "भाव", "ભાવ", "કિંમત", "share", "stock", "शेयर", "સ્ટોક", "શેર"]
+tags = "stock share price"
+kind = "stock"
+
+[concept.gainers]
+words = ["gainer", "gain", "rising", "tezi", "badha", "badhe", "badh", "chadha", "बढ़त", "बढ़", "तेजी", "વધ"]
+tags = "top gainers rising today"
+
+[concept.losers]
+words = ["loser", "falling", "fall", "girawat", "girne", "gira", "गिरावट", "गिर", "घट", "ઘટાડો", "ઘટ"]
+tags = "top losers falling today"
+
+[concept.best]
+words = ["best", "top", "highest", "sabse", "सबसे", "सर्वश्रेष्ठ", "શ્રેષ્ઠ", "સૌથી", "achhe", "achha"]
+tags = "best top highest"
+
+[concept.sector]
+words = ["sector", "kshetra", "क्षेत्र", "सेक्टर", "સેક્ટર", "industry"]
+tags = "sector sectors strongest weakest"
+
+[concept.news]
+words = ["news", "headline", "khabar", "खबर", "समाचार", "સમાચાર"]
+tags = "news headline"
+kind = "news"
+
+[concept.calendar]
+words = ["calendar", "upcoming", "kab", "कब", "ક્યારે", "date", "तारीख", "તારીખ"]
+tags = "calendar date upcoming board meeting results"
+kind = "event"
+
+[concept.index]
+words = ["index", "indices", "sensex", "nifty", "सूचकांक", "સૂચકાંક", "benchmark"]
+tags = "index indices market level benchmark"
+kind = "index"
+
+[concept.flows]
+words = ["fii", "dii", "flows", "foreign", "domestic", "institutional", "विदेशी", "घरेलू", "વિદેશી", "સ્થાનિક"]
+tags = "flows fii dii foreign domestic institutional"
+
+[concept.breadth]
+words = ["breadth", "advance", "decline", "advancing", "declining", "mood", "दायरा", "બ્રેડ્થ"]
+tags = "breadth advance decline advancing declining market mood"
+
+[concept.valuation]
+words = ["pe", "p/e", "valuation", "cheap", "expensive", "सस्ता", "सस्ते", "મોંઘા", "સસ્તા"]
+tags = "pe valuation low cheap"
+
+[concept.high52]
+words = ["52", "peak", "high", "ऊँचा", "ઊંચ"]
+tags = "52 week high low near peak"
+
+[concept.explain]
+words = ["what is", "explain", "meaning", "synthetic", "agent", "kya hai", "क्या है", "શું છે", "samjhao", "समझाओ", "સમજાવો", "stale", "qualify", "grey", "gmp", "real order"]
+tags = "how what explain meaning faq synthetic agent"
+kind = "faq"
+weak = true  # on its own this proves nothing: "what is the capital of France" must not be answered with a FAQ
+
+# Names in Hindi / Gujarati script -> the exact stock symbol used in the data (add more as needed).
+[alias]
+"टीसीएस" = "TCS"
+"रिलायंस" = "RELIANCE"
+"इंफोसिस" = "INFY"
+"इन्फोसिस" = "INFY"
+"एचडीएफसी" = "HDFCBANK"
+"आईसीआईसीआई" = "ICICIBANK"
+"एसबीआई" = "SBIN"
+"विप्रो" = "WIPRO"
+"एयरटेल" = "BHARTIARTL"
+"आईटीसी" = "ITC"
+"मारुति" = "MARUTI"
+"टाइटन" = "TITAN"
+"बजाज फाइनेंस" = "BAJFINANCE"
+"सन फार्मा" = "SUNPHARMA"
+"कोटक" = "KOTAKBANK"
+"एक्सिस" = "AXISBANK"
+"एचसीएल" = "HCLTECH"
+"जोमैटो" = "ETERNAL"
+"ટીસીએસ" = "TCS"
+"રિલાયન્સ" = "RELIANCE"
+"ઇન્ફોસિસ" = "INFY"
+"એચડીએફસી" = "HDFCBANK"
+"આઈસીઆઈસીઆઈ" = "ICICIBANK"
+"એસબીઆઈ" = "SBIN"
+"વિપ્રો" = "WIPRO"
+"એરટેલ" = "BHARTIARTL"
+"આઈટીસી" = "ITC"
+"મારુતિ" = "MARUTI"
+"ટાઇટન" = "TITAN"
+"સન ફાર્મા" = "SUNPHARMA"

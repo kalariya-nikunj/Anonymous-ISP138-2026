@@ -1,0 +1,255 @@
+{
+ "note": "Names and sectors of 50 large NSE companies. Identity only: all prices and figures in Zavix are SYNTHETIC.",
+ "stocks": [
+  {
+   "symbol": "RELIANCE",
+   "name": "Reliance Industries Ltd.",
+   "sector_display": "Energy & Conglomerate"
+  },
+  {
+   "symbol": "HDFCBANK",
+   "name": "HDFC Bank Ltd.",
+   "sector_display": "Banking"
+  },
+  {
+   "symbol": "BHARTIARTL",
+   "name": "Bharti Airtel Ltd.",
+   "sector_display": "Telecommunications"
+  },
+  {
+   "symbol": "ICICIBANK",
+   "name": "ICICI Bank Ltd.",
+   "sector_display": "Banking"
+  },
+  {
+   "symbol": "SBIN",
+   "name": "State Bank of India",
+   "sector_display": "Banking"
+  },
+  {
+   "symbol": "TCS",
+   "name": "Tata Consultancy Services Ltd.",
+   "sector_display": "IT Services"
+  },
+  {
+   "symbol": "BAJFINANCE",
+   "name": "Bajaj Finance Ltd.",
+   "sector_display": "Financial Services"
+  },
+  {
+   "symbol": "LT",
+   "name": "Larsen & Toubro Ltd.",
+   "sector_display": "Infrastructure & Engineering"
+  },
+  {
+   "symbol": "SUNPHARMA",
+   "name": "Sun Pharmaceutical Industries Ltd.",
+   "sector_display": "Pharmaceuticals"
+  },
+  {
+   "symbol": "KOTAKBANK",
+   "name": "Kotak Mahindra Bank Ltd.",
+   "sector_display": "Banking"
+  },
+  {
+   "symbol": "HINDUNILVR",
+   "name": "Hindustan Unilever Ltd.",
+   "sector_display": "FMCG"
+  },
+  {
+   "symbol": "INFY",
+   "name": "Infosys Ltd.",
+   "sector_display": "IT Services"
+  },
+  {
+   "symbol": "AXISBANK",
+   "name": "Axis Bank Ltd.",
+   "sector_display": "Banking"
+  },
+  {
+   "symbol": "M&M",
+   "name": "Mahindra & Mahindra Ltd.",
+   "sector_display": "Automobiles"
+  },
+  {
+   "symbol": "MARUTI",
+   "name": "Maruti Suzuki India Ltd.",
+   "sector_display": "Automobiles"
+  },
+  {
+   "symbol": "ADANIPORTS",
+   "name": "Adani Ports & SEZ Ltd.",
+   "sector_display": "Infrastructure & Logistics"
+  },
+  {
+   "symbol": "TITAN",
+   "name": "Titan Company Ltd.",
+   "sector_display": "Consumer Durables"
+  },
+  {
+   "symbol": "ETERNAL",
+   "name": "Eternal Ltd.",
+   "sector_display": "Consumer Services"
+  },
+  {
+   "symbol": "HCLTECH",
+   "name": "HCL Technologies Ltd.",
+   "sector_display": "IT Services"
+  },
+  {
+   "symbol": "ITC",
+   "name": "ITC Ltd.",
+   "sector_display": "FMCG"
+  },
+  {
+   "symbol": "HAL",
+   "name": "Hindustan Aeronautics Ltd.",
+   "sector_display": "Aerospace & Defense"
+  },
+  {
+   "symbol": "ULTRACEMCO",
+   "name": "UltraTech Cement Ltd.",
+   "sector_display": "Construction Materials"
+  },
+  {
+   "symbol": "JSWSTEEL",
+   "name": "JSW Steel Ltd.",
+   "sector_display": "Metals & Mining"
+  },
+  {
+   "symbol": "NTPC",
+   "name": "NTPC Ltd.",
+   "sector_display": "Power & Utilities"
+  },
+  {
+   "symbol": "BEL",
+   "name": "Bharat Electronics Ltd.",
+   "sector_display": "Aerospace & Defense"
+  },
+  {
+   "symbol": "BAJAJFINSV",
+   "name": "Bajaj Finserv Ltd.",
+   "sector_display": "Financial Services"
+  },
+  {
+   "symbol": "BAJAJ-AUTO",
+   "name": "Bajaj Auto Ltd.",
+   "sector_display": "Automobiles"
+  },
+  {
+   "symbol": "ONGC",
+   "name": "Oil & Natural Gas Corp. Ltd.",
+   "sector_display": "Energy & Oil"
+  },
+  {
+   "symbol": "NESTLEIND",
+   "name": "Nestle India Ltd.",
+   "sector_display": "FMCG"
+  },
+  {
+   "symbol": "POWERGRID",
+   "name": "Power Grid Corp. of India Ltd.",
+   "sector_display": "Power & Utilities"
+  },
+  {
+   "symbol": "ASIANPAINT",
+   "name": "Asian Paints Ltd.",
+   "sector_display": "Consumer Durables"
+  },
+  {
+   "symbol": "COALINDIA",
+   "name": "Coal India Ltd.",
+   "sector_display": "Metals & Mining"
+  },
+  {
+   "symbol": "EICHERMOT",
+   "name": "Eicher Motors Ltd.",
+   "sector_display": "Automobiles"
+  },
+  {
+   "symbol": "INDIGO",
+   "name": "InterGlobe Aviation Ltd.",
+   "sector_display": "Aviation"
+  },
+  {
+   "symbol": "GRASIM",
+   "name": "Grasim Industries Ltd.",
+   "sector_display": "Construction Materials"
+  },
+  {
+   "symbol": "SHRIRAMFIN",
+   "name": "Shriram Finance Ltd.",
+   "sector_display": "Financial Services"
+  },
+  {
+   "symbol": "HINDALCO",
+   "name": "Hindalco Industries Ltd.",
+   "sector_display": "Metals & Mining"
+  },
+  {
+   "symbol": "TVSMOTOR",
+   "name": "TVS Motor Company Ltd.",
+   "sector_display": "Automobiles"
+  },
+  {
+   "symbol": "TATASTEEL",
+   "name": "Tata Steel Ltd.",
+   "sector_display": "Metals & Mining"
+  },
+  {
+   "symbol": "TECHM",
+   "name": "Tech Mahindra Ltd.",
+   "sector_display": "IT Services"
+  },
+  {
+   "symbol": "WIPRO",
+   "name": "Wipro Ltd.",
+   "sector_display": "IT Services"
+  },
+  {
+   "symbol": "SBILIFE",
+   "name": "SBI Life Insurance Co. Ltd.",
+   "sector_display": "Insurance"
+  },
+  {
+   "symbol": "TRENT",
+   "name": "Trent Ltd.",
+   "sector_display": "Retail"
+  },
+  {
+   "symbol": "JIOFIN",
+   "name": "Jio Financial Services Ltd.",
+   "sector_display": "Financial Services"
+  },
+  {
+   "symbol": "APOLLOHOSP",
+   "name": "Apollo Hospitals Enterprise Ltd.",
+   "sector_display": "Healthcare"
+  },
+  {
+   "symbol": "CIPLA",
+   "name": "Cipla Ltd.",
+   "sector_display": "Pharmaceuticals"
+  },
+  {
+   "symbol": "DRREDDY",
+   "name": "Dr. Reddy's Laboratories Ltd.",
+   "sector_display": "Pharmaceuticals"
+  },
+  {
+   "symbol": "TATACONSUM",
+   "name": "Tata Consumer Products Ltd.",
+   "sector_display": "FMCG"
+  },
+  {
+   "symbol": "MAXHEALTH",
+   "name": "Max Healthcare Institute Ltd.",
+   "sector_display": "Healthcare"
+  },
+  {
+   "symbol": "TMPV",
+   "name": "Tata Motors Passenger Vehicles Ltd.",
+   "sector_display": "Automobiles"
+  }
+ ]
+}

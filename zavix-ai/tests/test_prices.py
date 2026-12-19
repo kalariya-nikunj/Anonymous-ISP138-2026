@@ -177,7 +177,7 @@ def test_splits_and_bonuses_are_converted_and_unclear_ones_flagged(exported):
 
 def test_charts_and_simulator_run_on_exported_end_of_day_bars(exported):
     data = load_bars(exported.bars_file)
-    v = analyse_instrument(data, data.instruments[0], datetime(2026, 12, 19, 12, 0, tzinfo=IST), load_settings())
+    v = analyse_instrument(data, data.instruments[0], datetime.now(IST), load_settings())  # bars are stamped with the fetch time
     assert v.last_date == date(2026, 12, 18) and v.close is not None
     m = E.market_from(data)
     assert m.mode == "END OF DAY" and m.sessions == ["2026-12-16", "2026-12-17", "2026-12-18"]

@@ -5,7 +5,7 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const state = { page: "dashboard", tab: "changes", ipoFilter: "All", chartId: null, cache: {}, token: null,
+const state = { page: "dashboard", tab: "stocks", ipoFilter: "All", chartId: null, cache: {}, token: null,
   canWrite: false, book: null };
 
 /* ---------- tiny DOM builder: h("div", {class: "x"}, "text", child) ---------- */
@@ -99,12 +99,16 @@ function claimRows(items) {
 }
 
 /* ---------- shell: strip, hero, sidebar ---------- */
+const MODE_TEXT = { LIVE: "news: live official feeds", "END OF DAY": "prices: end of day", FIXTURE: "test news",
+  SYNTHETIC: "synthetic figures", MANUAL: "typed by hand" };
+const modesText = (modes) => modes.map((m) => MODE_TEXT[m] || m.toLowerCase()).join(" · ");
 async function loadShell() {
   const o = await api("/api/overview");
   $("greeting").textContent = o.greeting;
-  $("asOf").textContent = "Morning briefing · as of " + o.as_of + " · " + o.modes.join(", ");
+  $("asOf").textContent = "Morning briefing · as of " + o.as_of + " · " + modesText(o.modes);
   const label = $("modeLabel");
-  label.textContent = o.test_data ? "TEST DATA" : (o.modes.includes("LIVE") ? "LIVE FEEDS" : o.modes.join(" "));
+  // The badge describes the PRICES. "LIVE" in the modes only ever means news feeds were collected live.
+  label.textContent = o.test_data ? "TEST DATA" : (o.modes.includes("END OF DAY") ? "END OF DAY PRICES" : "NO PRICES");
   label.parentElement.classList.toggle("test", o.test_data);
   const name = (o.greeting.split(", ")[1] || "").trim();
   $("profileName").textContent = name || "Local";
@@ -149,8 +153,20 @@ async function loadShell() {
 
 /* ---------- pages ---------- */
 async function dashboard(ws) {
-  const tabs = [["changes", "What changed"], ["companies", "Companies & Funds"], ["ipo", "IPO"], ["uncertain", "What's uncertain"]];
+  const synthetic = await api("/api/market").then(() => true, () => false);
+  const tabs = synthetic
+    ? [["stocks", "Stocks & Markets"], ["ipo", "IPO"], ["funds", "Mutual Funds"], ["etfs", "ETFs"], ["calendar", "Calendar"],
+       ["trades", "Action Taken (My Trades)"],
+       ["changes", "Market News"], ["companies", "Companies"], ["uncertain", "What's uncertain"]]
+    : [["changes", "What changed"], ["companies", "Companies & Funds"], ["ipo", "IPO"], ["uncertain", "What's uncertain"]];
+  if (!tabs.some(([k]) => k === state.tab)) state.tab = tabs[0][0];
   ws.append(segments(tabs, state.tab, (t) => { state.tab = t; render(); }));
+  if (state.tab === "stocks") return stocksTab(ws);
+  if (state.tab === "funds") return fundsTab(ws);
+  if (state.tab === "etfs") return etfsTab(ws);
+  if (state.tab === "calendar") return calendarTab(ws);
+  if (state.tab === "trades") return tradesTab(ws);
+  if (state.tab === "ipo" && synthetic) { await ipoTab(ws); return ipoPractice(ws); }
   if (state.tab === "changes") return changesTab(ws);
   if (state.tab === "companies") return companiesTab(ws);
   if (state.tab === "ipo") return ipoTab(ws);
@@ -159,6 +175,19 @@ async function dashboard(ws) {
 
 async function changesTab(ws) {
   const b = await api("/api/briefing");
+  if (b.news && b.news.length) {
+    const cats = ["All", ...new Set(b.news.map((n) => n.category))];
+    const cat = state.newsCat && cats.includes(state.newsCat) ? state.newsCat : "All";
+    ws.append(head("Market News - synthetic desk", "Headlines generated from the synthetic market data only (no real or invented events). Agent 01 reads them as media reports; Agent 04 checks every number."));
+    ws.append(chips(cats, cat, (c) => { state.newsCat = c; render(); }));
+    ws.append(h("div", { class: "trade-list" }, b.news.filter((n) => cat === "All" || n.category === cat).map((n) =>
+      h("div", { class: "liquid-subcard trade-row" },
+        h("div", { class: "row-body" }, h("div", { class: "muted" }, `${n.category} · ${n.source} · ${n.when}`),
+          h("strong", {}, n.headline), h("div", { class: "muted small" }, n.summary),
+          h("div", { class: "caveat" }, (n.shown ? "⚠ " : "⛔ HELD BACK: ") + n.reasons.join("; "))),
+        h("div", {}, n.shown ? h("span", { class: "status-badge " + (n.sentiment === "BEARISH" ? "status-closed" : "status-open") }, n.sentiment)
+          : h("span", { class: "status-badge status-closed" }, "WITHHELD"))))));
+  }
   ws.append(head("What changed overnight", "Official releases, checked by the reviewer. Open the source before acting on anything."));
   ws.append(b.changes.length ? h("div", { class: "trade-list" }, b.changes.map((c) =>
     h("div", { class: "liquid-subcard trade-row" },
@@ -478,24 +507,133 @@ function drawChart(c) {
   return svg;
 }
 
+/* ---------- Optional on-device AI (runs inside this browser; see docs/AGENT_08_CHAT_PLAN.md) ---------- */
+const AI = { frame: null, state: "off", pending: new Map(), seq: 0, note: "", onState: () => {} };
+const AI_LANGS = ["en", "hinglish"];  // Hindi and Gujarati keep the written answers until the small model is good enough there
+const AI_BANNED = /\b(buy|sell|invest|recommend|should|must|guarantee|guaranteed|will (rise|fall|go|increase|decrease)|going to (rise|fall))\b/i;
+
+function aiNumbers(text) { return new Set((text.match(/\d[\d,]*(?:\.\d+)?/g) || []).map((n) => n.replace(/,/g, "").replace(/\.$/, ""))); }
+
+/* The safety net. The model's wording is shown only if ALL of these hold; otherwise the written answer is shown:
+   a real sentence - about the facts (most of its words come from the facts or the question) - no number that is not in the facts -
+   no advice or prediction words - it uses at least one number from the TOP fact (so it cannot skip to another line) - and it never
+   quotes only one end of a range that a fact states (price band, 52-week range...). */
+function aiCheck(text, facts, question = "") {
+  if (!text || text.length > 900) return "empty or too long";
+  if (/FACTS:|QUESTION:/i.test(text)) return "it repeated the instructions";
+  if (text.trim().split(/\s+/).length < 3) return "too short to be an answer";
+  if (text.includes("?")) return "it asked a question instead of answering";
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  if (new Set(lines).size < lines.length) return "it repeated itself";
+  if (AI_BANNED.test(text)) return "it used advice or prediction wording";
+  const content = (t) => t.toLowerCase().match(/[a-z\u00c0-\u024f]{4,}/g) || [];
+  const known = new Set(content(facts.join(" ") + " " + question));
+  const words = content(text);
+  if (words.length && words.filter((w) => known.has(w)).length / words.length < 0.6) return "it added words that are not in the facts";
+  const allowed = aiNumbers(facts.join(" "));
+  for (const n of aiNumbers(text)) if (!allowed.has(n)) return `the number ${n} is not in the sources`;
+  const mine = aiNumbers(text), top = [...aiNumbers(facts[0] || "")];
+  if (top.length && !top.some((n) => mine.has(n))) return "it did not restate the top fact";
+  for (const f of facts) {
+    for (const m of f.replace(/[₹,]/g, "").matchAll(/(\d+(?:\.\d+)?)\s*(?:-|to)\s*₹?(\d+(?:\.\d+)?)/g)) {
+      if (mine.has(m[1]) !== mine.has(m[2]) && !/\d{4}-\d{2}/.test(m[0])) return "it quoted only one end of a range";
+    }
+  }
+  return "";
+}
+
+function aiStart() {
+  if (AI.state === "loading" || AI.state === "ready") return;
+  AI.state = "loading"; AI.note = "Starting…"; AI.onState();
+  if (!AI.frame) {
+    AI.frame = h("iframe", { src: "/ai.html", title: "On-device AI (isolated)", hidden: "hidden" });
+    window.addEventListener("message", (e) => {
+      if (e.origin !== location.origin || !AI.frame || e.source !== AI.frame.contentWindow) return;
+      const m = e.data || {};
+      if (m.type === "hello") AI.frame.contentWindow.postMessage({ type: "load" }, location.origin);
+      else if (m.type === "progress") { if (m.status === "retry") { AI.note = "The connection dropped - " + m.file; AI.onState(); } else if (m.total) { AI.note = `Downloading the model: ${Math.round((m.loaded / m.total) * 100)}% of ${m.file.split("/").pop()}`; AI.onState(); } }
+      else if (m.type === "ready") { AI.state = "ready"; AI.note = "On-device AI ready"; AI.onState(); }
+      else if (m.type === "result" && AI.pending.has(m.id)) { AI.pending.get(m.id).resolve(m); AI.pending.delete(m.id); }
+      else if (m.type === "error") {
+        if (m.id && AI.pending.has(m.id)) { AI.pending.get(m.id).reject(new Error(m.message)); AI.pending.delete(m.id); }
+        else { AI.state = "error"; AI.note = m.message; AI.onState(); }
+      }
+    });
+    document.body.append(AI.frame);
+  } else AI.frame.contentWindow.postMessage({ type: "load" }, location.origin);
+}
+
+function aiGenerate(question, facts, language) {
+  return new Promise((resolve, reject) => {
+    const id = ++AI.seq;
+    AI.pending.set(id, { resolve, reject });
+    AI.frame.contentWindow.postMessage({ type: "generate", id, question, facts, language }, location.origin);
+    setTimeout(() => { if (AI.pending.has(id)) { AI.pending.delete(id); reject(new Error("the on-device AI took too long")); } }, 90000);
+  });
+}
+
 async function assistantPage(ws) {
-  ws.append(head("Assistant", "Answers from the reviewed briefing in English, Hindi, Hinglish or Gujarati. It cannot place orders."));
+  const synthetic = await api("/api/market").then(() => true, () => false);
+  ws.append(head("Assistant", synthetic
+    ? "Ask about any stock, fund, ETF, IPO, news or date in the synthetic market - in English, Hindi, Hinglish or Gujarati. Every answer lists its sources. It cannot place orders."
+    : "Answers from the reviewed briefing in English, Hindi, Hinglish or Gujarati. It cannot place orders."));
   const lang = h("select", { class: "form-control", "aria-label": "Language" },
     [["auto", "Language: automatic"], ["en", "English"], ["hi", "हिन्दी"], ["hinglish", "Hinglish"], ["gu", "ગુજરાતી"]].map(([v, t]) => h("option", { value: v }, t)));
-  const input = h("input", { class: "form-control", placeholder: "e.g. How may the news affect my holdings? (add 'detailed')", maxlength: "300", "aria-label": "Your question" });
+  const input = h("input", { class: "form-control", placeholder: synthetic ? "e.g. Tell me about TCS · best mutual fund · when are Reliance results?" : "e.g. How may the news affect my holdings? (add 'detailed')", maxlength: "300", "aria-label": "Your question" });
   const out = h("div", {});
+  const aiLabel = h("span", { class: "muted small" }, "");
+  const aiBtn = h("button", { class: "glass-btn secondary small" }, "Turn on on-device AI");
+  // The runtime files are not stored in git: they are installed once with scripts/fetch_ai_runtime.py.
+  const aiInstalled = synthetic && await fetch("/transformers.min.js", { method: "HEAD" }).then((r) => r.ok, () => false);
+  const aiSync = () => {
+    if (!aiInstalled) { aiBtn.disabled = true; aiLabel.textContent = "On-device AI is not installed (optional). Install it once: python scripts\\fetch_ai_runtime.py"; return; }
+    aiBtn.textContent = AI.state === "ready" ? "On-device AI: on" : AI.state === "loading" ? "Loading…" : "Turn on on-device AI";
+    aiBtn.disabled = AI.state === "loading" || AI.state === "ready";
+    aiLabel.textContent = AI.state === "off" ? "Optional · downloads about 0.3 GB once · needs WebGPU · nothing is sent to an AI service" : AI.note;
+  };
+  AI.onState = aiSync;
+  aiBtn.addEventListener("click", () => confirmBox("Turn on the on-device AI?", [
+    "A small open model (SmolLM2-360M, Apache-2.0) is downloaded once, about 0.3 GB, from Hugging Face and kept by this browser.",
+    "It runs on this computer: your questions are never sent to an AI service.",
+    "It only rewords facts the search found. Any answer with a number that is not in the sources is replaced by the written answer.",
+    "It is used for English and Hinglish questions. If this browser cannot run it, the written answers keep working."], "Download and turn on",
+    async () => { aiStart(); }));
   const ask = async (q) => {
     if (!q.trim()) return;
     input.value = q;
-    out.replaceChildren(empty("Thinking through the reviewed briefing…"));
+    out.replaceChildren(empty("Searching the reviewed synthetic data…"));
     try {
-      const r = await api("/api/ask?q=" + encodeURIComponent(q) + "&lang=" + encodeURIComponent(lang.value));
-      out.replaceChildren(renderAnswer(r.answer));
+      if (!synthetic) { const r = await api("/api/ask?q=" + encodeURIComponent(q) + "&lang=" + encodeURIComponent(lang.value)); out.replaceChildren(renderAnswer(r.answer)); return; }
+      const r = await post("/api/chat", { q, lang: lang.value });
+      const box = [renderAnswer(r.answer)];
+      if (AI.state === "ready" && r.mode === "rag" && AI_LANGS.includes(r.language) && r.facts && r.facts.length) {
+        out.replaceChildren(empty("Thinking on your device…"));
+        let note = "";
+        try {
+          const g = await aiGenerate(q, r.facts, r.language);
+          const why = aiCheck(g.text, r.facts, q);
+          if (!why) {
+            const lines = g.text.split("\n").filter(Boolean);
+            box.unshift(h("div", { class: "liquid-subcard answer" }, h("span", { class: "status-badge status-open" }, `On-device AI wording (small model - may be imperfect) · checked against the sources · ${g.ms} ms`),
+              ...lines.map((x) => h("p", {}, x))));
+            box.splice(1, 0, h("p", { class: "muted small" }, "Written answer (rule-based) below, from the same sources:"));
+          } else note = `The on-device AI's wording was discarded (${why}); the written answer is shown instead.`;
+        } catch (err) { note = "On-device AI unavailable (" + err.message + "); the written answer is shown instead."; }
+        if (note) box.push(h("p", { class: "caveat" }, note));
+      }
+      const how = { rag: "Found by searching the synthetic data", briefing: "From the reviewed briefing", refused: "Order request refused", none: "Nothing found" }[r.mode] || r.mode;
+      box.push(h("p", { class: "muted small" }, `${how} · numbers checked against the sources: ${r.grounded ? "yes" : "NO"}`));
+      if (r.sources.length) box.push(h("div", { class: "liquid-subcard" }, h("strong", {}, "Sources used"),
+        list(r.sources.map((x) => `${x.title} · ${x.kind} · ${x.citation} · reviewer: ${x.verdict} · match ${x.score}`))));
+      out.replaceChildren(...box);
     } catch (e) { out.replaceChildren(empty("Could not answer: " + e.message)); }
   };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") ask(input.value); });
   ws.append(h("div", { class: "ask-row" }, lang, input, h("button", { class: "glass-btn", onclick: () => ask(input.value) }, "Ask")));
-  ws.append(chips(["Give me the morning summary", "आज का सारांश बताइए", "Meri holdings par kya asar hai?", "આઈપીઓ વિશે કહો", "Buy 10 shares"], null, ask));
+  if (synthetic) { ws.append(h("div", { class: "btns" }, aiBtn, aiLabel)); aiSync(); }
+  ws.append(chips(synthetic
+    ? ["Tell me about TCS", "Best mutual fund by 1-year return", "Top gainers today", "Anjali Labtech IPO price band", "आज का सारांश बताइए", "टीसीएस के बारे में बताइए", "આઈપીઓ વિશે કહો", "Meri holdings par kya asar hai?", "Buy 10 shares"]
+    : ["Give me the morning summary", "आज का सारांश बताइए", "Meri holdings par kya asar hai?", "આઈપીઓ વિશે કહો", "Buy 10 shares"], null, ask));
   ws.append(out);
 }
 
@@ -528,7 +666,7 @@ async function render() {
   const ws = $("workspace");
   const fresh = h("div", {});
   const o = state.cache["/api/overview"];
-  if (o && o.test_data) fresh.append(h("div", { class: "banner" }, "Test data (FIXTURE/SYNTHETIC): fictional companies and made-up figures - not real events, prices or holdings."));
+  if (o && o.test_data) fresh.append(h("div", { class: "banner" }, "SYNTHETIC DATA: every price, figure, chart, fund NAV and IPO term is generated. Real company and fund names are used only as labels - this is not their real data. Not advice."));
   try { await PAGES[state.page](fresh); } catch (e) { fresh.append(empty("Could not load this page: " + e.message)); }
   ws.replaceChildren(fresh);
 }
@@ -538,6 +676,13 @@ function go(page, extra) { Object.assign(state, { page }, extra || {}); render()
 async function setupSearch() {
   const box = $("globalSearch"), results = $("searchResults");
   const idx = (await api("/api/search")).items;
+  try {  // synthetic market: also stocks, funds, ETFs and news headlines
+    const [m, f, e, b] = await Promise.all([api("/api/market"), api("/api/funds"), api("/api/etfs"), api("/api/briefing")]);
+    idx.push(...m.stocks.map((x) => ({ name: `${x.symbol} · ${x.name}`, kind: "stock", page: "stock", id: x.symbol })),
+      ...f.funds.map((x) => ({ name: x.name, kind: "fund", page: "funds" })),
+      ...e.etfs.map((x) => ({ name: `${x.symbol} · ${x.name}`, kind: "ETF", page: "etfs" })),
+      ...(b.news || []).map((x) => ({ name: x.headline, kind: "news", page: "news" })));
+  } catch { /* real-data mode */ }
   const close = () => { results.hidden = true; };
   box.addEventListener("input", () => {
     const q = box.value.trim().toLowerCase();
@@ -546,6 +691,9 @@ async function setupSearch() {
     results.replaceChildren(...(hits.length ? hits.map((x) => h("button", { onclick: () => {
       close(); box.value = "";
       if (x.page === "charts") go("market", { chartId: x.id });
+      else if (x.page === "stock") go("market", { symbol: x.id });
+      else if (x.page === "funds" || x.page === "etfs") go("dashboard", { tab: x.page });
+      else if (x.page === "news") go("dashboard", { tab: "changes" });
       else if (x.page === "ipos") go("dashboard", { tab: "ipo" });
       else go("portfolio");
     } }, x.name, h("small", {}, x.kind))) : [h("div", { class: "empty" }, "No match in this briefing")]));

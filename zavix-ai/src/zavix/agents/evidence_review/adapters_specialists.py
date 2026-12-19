@@ -19,6 +19,7 @@ from zavix.agents.company_fund.report import Fundamentals
 from zavix.agents.ipo import AGENT_NAME as A07
 from zavix.agents.ipo.analyse import IssueView
 from zavix.agents.ipo.models import IpoFile
+from zavix.agents.ipo.models import load_settings as ipo_settings
 from zavix.agents.portfolio_risk.inputs import PriceFile
 from zavix.agents.technical import AGENT_NAME as A06
 from zavix.agents.technical.analyse import TechView
@@ -222,7 +223,9 @@ def specialist_07(views: list[IssueView], as_of: datetime, mode: str) -> tuple[l
         doc_id = f"DOC:{d.issue_id}:v{d.version}"
         sub_id = f"SUB:{d.issue_id}:{v.subscription.taken_at}" if v.subscription else None
         calc_id = f"CALC:A07:{d.issue_id}"
-        calcs.append(_calc(calc_id, _num(v.total_crore, v.ofs_share_pct, v.uses_total_crore, v.mcap_crore, v.pe,
+        cfg = ipo_settings()  # the thresholds Agent 07 quotes in its warnings ("at least 1.5x", "below 51%")
+        calcs.append(_calc(calc_id, _num(cfg.pe_vs_peer_ratio, cfg.ofs_share_flag_pct, cfg.promoter_post_issue_flag_pct,
+                                         v.total_crore, v.ofs_share_pct, v.uses_total_crore, v.mcap_crore, v.pe,
                                          v.price_to_sales, v.peer_median_pe, Decimal(v.min_application_paise) / 100,
                                          v.subscription_age_hours, *(x for x in (d.promoter_post_issue_pct,) if x)),
                            [doc_id] + ([sub_id] if sub_id else []), d.filed_at, mode))

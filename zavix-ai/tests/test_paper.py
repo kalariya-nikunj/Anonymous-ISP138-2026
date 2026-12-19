@@ -309,3 +309,18 @@ def test_cli_demo_runs_clean(tmp_path):
     text = "\n".join(lines)
     assert "REFUSED - paper orders can never target a manual book" in text
     assert "gapped below the stop" in text and "1000 units" in text and "reconcile live + restored copies: OK" in text
+
+
+def test_csv_exports_are_exact_and_labelled(db, market, cfg, tmp_path):
+    import csv
+    from zavix.paper.export import export_book, export_holdings
+    E.place(db, "PAPER-1", R("b", "ZX-UPSTREAM", "buy", "market", 10, validity="gtc"), market, cfg)
+    E.step(db, "PAPER-1", "2026-09-29", market, cfg)
+    files = {f.name: f for f in export_book(db, "PAPER-1", market, tmp_path)}
+    fills = list(csv.DictReader(files["fills.csv"].open(encoding="utf-8-sig")))
+    f = db.execute("SELECT * FROM fills").fetchone()
+    assert fills[0]["price_rupees"] == f"{f['price_paise'] / 100:.2f}" and fills[0]["qty"] == "10"
+    summary = dict(csv.reader(files["summary.csv"].open(encoding="utf-8-sig")))
+    assert summary["reconciled"] == "yes" and "VIRTUAL" in summary["note"] and summary["price_mode"] == "SYNTHETIC"
+    rows = list(csv.DictReader(export_holdings(db, tmp_path).open(encoding="utf-8-sig")))
+    assert len(rows) == 5 and {r["book"] for r in rows} == {"MANUAL-1"}

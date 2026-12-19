@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import http.client
 import json
+import subprocess
+import shutil
 import re
 import threading
 from datetime import datetime
@@ -24,7 +26,7 @@ from zavix.portfolio.store import import_file
 from zavix.web.server import HOST, SECURITY_HEADERS, STATIC, Api, make_server
 
 MORNING = datetime(2026, 12, 18, 7, 0, tzinfo=IST)
-STATIC_FILES = ["index.html", "app.js", "app.css", "prototype.css"]
+STATIC_FILES = ["index.html", "app.js", "screens.js", "app.css", "prototype.css"]
 
 
 @pytest.fixture
@@ -192,14 +194,14 @@ def test_no_files_outside_the_static_folder(server, path):
 def test_page_has_no_inline_scripts_or_handlers_and_no_outside_resources():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert not re.search(r"\son[a-z]+\s*=", html)  # no onclick=... (blocked by the security policy anyway)
-    assert re.findall(r"<script[^>]*>", html) == ['<script src="/app.js" defer>']
+    assert re.findall(r"<script[^>]*>", html) == ['<script src="/app.js" defer>', '<script src="/screens.js" defer>']
     for f in STATIC_FILES:
         text = (STATIC / f).read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", "")  # an SVG name, not a download
         assert "http://" not in text and "cdn" not in text.lower() and "googleapis" not in text
 
 
 def test_script_never_inserts_html_or_stores_anything():
-    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    js = (STATIC / "app.js").read_text(encoding="utf-8") + (STATIC / "screens.js").read_text(encoding="utf-8")
     for forbidden in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "localStorage",
                       "sessionStorage", "document.cookie"):
         assert forbidden not in js, forbidden
@@ -221,3 +223,134 @@ def test_page_uses_the_prototype_building_blocks():
     for cls in ("app-shell", "liquid-glass top-frame", "ticker-shell", "navbar", "search-pill", "hero-card",
                 "kpi-group", "hide-btn", "main-grid", "workspace-card", "sidebar-stack", "modal-backdrop", "toast"):
         assert cls in html, cls
+
+
+# ---------------------------------------------------------------- optional on-device AI (isolated page, 19 Dec 2026)
+def test_only_the_ai_page_may_run_wasm_or_reach_huggingface(server):
+    main, _ = request(server, "GET", "/")
+    ai, _ = request(server, "GET", "/ai.html")
+    main_csp, ai_csp = main.getheader("Content-Security-Policy"), ai.getheader("Content-Security-Policy")
+    assert "wasm-unsafe-eval" not in main_csp and "huggingface" not in main_csp and "hf.co" not in main_csp
+    assert "script-src 'self' 'wasm-unsafe-eval'" in ai_csp
+    assert "https://huggingface.co" in ai_csp and "https://*.hf.co" in ai_csp
+    assert "frame-ancestors 'self'" in ai_csp and ai.getheader("X-Frame-Options") == "SAMEORIGIN"
+    assert "frame-src 'self'" in main_csp and main.getheader("X-Frame-Options") == "DENY"
+    for name in ("/app.js", "/screens.js", "/app.css"):  # every other file keeps the strict policy
+        r, _ = request(server, "GET", name)
+        assert r.getheader("Content-Security-Policy") == main_csp, name
+
+
+def test_ai_runtime_files_are_served_from_this_site_with_the_right_types(server):
+    if not (STATIC / "transformers.min.js").exists():
+        pytest.skip("the optional on-device AI runtime is not installed: run scripts\\fetch_ai_runtime.py")
+    for name, ctype in (("/ort-wasm-simd-threaded.asyncify.wasm", "application/wasm"), ("/ort-wasm-simd-threaded.asyncify.mjs", "text/javascript"),
+                        ("/transformers.min.js", "application/javascript"), ("/ai.js", "application/javascript")):
+        r, body = request(server, "GET", name)
+        assert r.status == 200 and r.getheader("Content-Type").startswith(ctype) and len(body) > 1000, name
+    assert (STATIC / "LICENSE-transformers-js.txt").read_text(encoding="utf-8").lstrip().startswith("Apache License")
+
+
+def test_ai_page_is_locked_down():
+    js = (STATIC / "ai.js").read_text(encoding="utf-8")
+    html = (STATIC / "ai.html").read_text(encoding="utf-8")
+    assert "http://" not in js and "cdn" not in js.lower() and "fetch(" not in js  # the library fetches the model; this file does not
+    assert "env.useWasmCache = false" in js and 'wasmPaths = { mjs: "/ort-wasm' in js  # the runtime is loaded from this site, not a CDN
+    assert "e.origin !== location.origin" in js and "e.source !== parentWindow" in js  # only our own page may talk to it
+    assert 'postMessage(msg, location.origin)' in js  # and it answers only that page
+    assert 'MODEL = "HuggingFaceTB/SmolLM2-360M-Instruct"' in js and 'dtype: "q4f16"' in js  # the model is pinned
+    assert re.findall(r"<script[^>]*>", html) == ['<script type="module" src="/ai.js">']
+    for forbidden in ("localStorage", "document.cookie", "eval(", "innerHTML"):
+        assert forbidden not in js
+
+
+def test_the_parent_only_trusts_its_own_frame_and_keeps_ai_opt_in():
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    assert "e.origin !== location.origin" in js and "e.source !== AI.frame.contentWindow" in js
+    assert 'AI_LANGS = ["en", "hinglish"]' in js  # Hindi and Gujarati keep the written answers
+    assert 'state: "off"' in js and "confirmBox(\"Turn on the on-device AI?\"" in js  # nothing downloads until the visitor agrees
+    assert "aiStart();" in js and js.count("aiStart()") == 2  # the function and its single caller
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is needed to run the page's checking code")
+def test_the_numbers_and_advice_check_on_ai_text():
+    """Runs the page's real aiCheck() in Node: an invented number, advice wording or an empty text must be refused."""
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    code = js[js.index("const AI_LANGS"):js.index("function aiStart")]
+    harness = code + """
+    const facts = ["TCS - Tata Consultancy Services (IT Services): synthetic close ₹2,684.95 (-1.15% today), 52-week range ₹2,181.25 to ₹2,772.10, P/E 62.7."];
+    const cases = {
+      ok: aiCheck("TCS closed at ₹2,684.95, down 1.15% today. Its 52-week range is ₹2,181.25 to ₹2,772.10 and its P/E is 62.7.", facts),
+      comma: aiCheck("The synthetic close of Tata Consultancy is 2684.95 and its 52-week range is 2181.25 to 2772.10.", facts),
+      invented: aiCheck("The synthetic close of Tata Consultancy is ₹2,999.00 today.", facts),
+      extra: aiCheck("The synthetic close of Tata Consultancy is ₹2,684.95 and it rose 3% today.", facts),
+      advice: aiCheck("You should buy Tata Consultancy at its synthetic close of ₹2,684.95.", facts),
+      predict: aiCheck("The synthetic close of Tata Consultancy is ₹2,684.95 and it will rise soon.", facts),
+      empty: aiCheck("", facts),
+      long: aiCheck("x".repeat(1000), facts),
+      junk: aiCheck("QUESTION", facts),
+      echo: aiCheck("FACTS: TCS closed at 2684.95 and the QUESTION is about TCS today", facts),
+      offtopic: aiCheck("The weather in Mumbai is pleasant during the winter months.", facts),
+      invented_prose: aiCheck("TCS is a leading company with a strong track record of delivering quality services worldwide.", facts),
+      half_range: aiCheck("The synthetic close of Tata Consultancy is ₹2,684.95 and its 52-week range goes up to ₹2,772.10.", facts),
+      other_fact: aiCheck("The synthetic close of Tata Consultancy is the best, ₹1,000.00.", ["Best fund: Alpha +70.81%.", "Tata Consultancy synthetic close 1,000.00 today."]),
+    };
+    console.log(JSON.stringify(cases));
+    """
+    out = subprocess.run(["node", "-e", harness], capture_output=True, text=True, timeout=30, check=True).stdout
+    r = json.loads(out)
+    assert r["ok"] == "" and r["comma"] == ""  # a faithful rewording passes (commas do not matter)
+    assert "2999.00" in r["invented"] and "number 3" in r["extra"]
+    assert "advice" in r["advice"] and "advice" in r["predict"] and r["empty"] and r["long"]
+    assert "added words" in r["invented_prose"] and "one end of a range" in r["half_range"] and ("not in the sources" in r["other_fact"] or "top fact" in r["other_fact"])
+    assert "short" in r["junk"] and "instructions" in r["echo"] and "facts" in r["offtopic"]  # junk text is refused even with no numbers
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is needed to run the page's checking code")
+def test_the_check_on_real_outputs_of_the_small_model():
+    """Answers SmolLM2-360M and Qwen2.5-0.5B really gave in the browser (19 Dec 2026): good ones pass, bad ones are refused."""
+    js = (STATIC / "app.js").read_text(encoding="utf-8")
+    code = js[js.index("const AI_LANGS"):js.index("function aiStart")]
+    harness = code + """
+    const tcs = ["TCS - Tata Consultancy Services Ltd. (IT Services): synthetic close ₹2,684.95 (-1.15% today), 52-week range ₹2,181.25 to ₹2,772.10, P/E 62.7, market value ₹2,889,093 crore."];
+    const ipo = ["Anjali Labtech Ltd. (synthetic data) (mainboard): open now; price band ₹730-₹768, lot 20, minimum application ₹15,360.00; opening date 2026-12-16, closing date 2026-12-22."];
+    const gain = ["Biggest gainers today: JSWSTEEL +5.10%; ONGC +4.33%; ADANIPORTS +4.26%; ETERNAL +3.25%; TITAN +2.90%."];
+    const etf = ["NIFTYBEES - Nippon India ETF Nifty 50 BeES (Equity - Large Cap): ₹292.75 (+0.62% today), +23.58% over 1 year; follows Synthetic Top-50 Index; tracking error 0.48%; expense ratio 0.04%."];
+    const r = {
+      qwen_junk: aiCheck("QUESTION", tcs, "Tell me about TCS"),
+      smol_invented: aiCheck("TCS, Tata Consultancy Services Ltd., is a leading IT consulting firm based in Mumbai, India. It provides services such as IT solutions, business process management, and technology implementation.", tcs, "Tell me about TCS"),
+      smol_echo: aiCheck("Reliance share price", tcs, "Reliance share price"),
+      smol_half_band: aiCheck("Anjali Labtech IPO price band is ₹768.", ipo, "Anjali Labtech IPO price band"),
+      smol_good_ipo: aiCheck("Anjali Labtech IPO price band: ₹730-₹768, lot 20, minimum application ₹15,360.00.", ipo, "Anjali Labtech IPO price band"),
+      smol_good_list: aiCheck("The top gainers today are:\\n\\n- JSWSTEEL +5.10%\\n- ONGC +4.33%\\n- ADANIPORTS +4.26%\\n- ETERNAL +3.25%\\n- TITAN +2.90%", gain, "Top gainers today"),
+      smol_flipped: aiCheck("- The largest gains today: JSWSTEEL +5.10%; ONGC +4.33%.\\n\\n- The largest losses today: JSWSTEEL -1.70%; ONGC -4.33%.", gain, "Top gainers today"),
+      smol_repeats: aiCheck("- Biggest gains today: JSWSTEEL +5.10%; ONGC +4.33%; ADANIPORTS +4.26%.\\n\\n- What are the biggest gains today?\\n- What are the biggest gains today?", gain, "kaun sa stock sabse zyada badha"),
+      smol_short_good: aiCheck("NIFTYBEES tracking error: 0.48%", etf, "NIFTYBEES tracking error"),
+    };
+    console.log(JSON.stringify(r));
+    """
+    r = json.loads(subprocess.run(["node", "-e", harness], capture_output=True, text=True, timeout=30, check=True).stdout)
+    for good in ("smol_good_ipo", "smol_good_list", "smol_short_good"):
+        assert r[good] == "", (good, r[good])
+    for bad in ("qwen_junk", "smol_invented", "smol_echo", "smol_half_band", "smol_flipped", "smol_repeats"):
+        assert r[bad] != "", bad
+
+
+def test_the_data_lab_refreshes_the_page_header_after_every_change():
+    """Found by testing the website (20 Dec 2026): the header kept the old value and claim counts after a Data Lab change."""
+    js = (STATIC / "screens.js").read_text(encoding="utf-8")
+    assert "state.cache = {}; return loadShell().then(render)" in js
+
+
+def test_the_ai_runtime_is_kept_out_of_git_and_installed_with_a_checked_download():
+    """GitHub's scanner blocks transformers.min.js (false 'Mistral key'), so it is fetched by a script with pinned checksums."""
+    ignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    script = (ROOT / "scripts" / "fetch_ai_runtime.py").read_text(encoding="utf-8")
+    for f in ("transformers.min.js", "ort-wasm-simd-threaded.asyncify.mjs", "ort-wasm-simd-threaded.asyncify.wasm"):
+        assert f"web/static/{f}" in ignore and f in script
+    assert "transformers-4.3.2.tgz" in script and "onnxruntime-web-1.31.0-dev.20260914-8d85527a0.tgz" in script
+    assert len(re.findall(r"[0-9a-f]{64}", script)) == 3  # one SHA-256 per file
+    for f in ("transformers.min.js", "ort-wasm-simd-threaded.asyncify.wasm", "ort-wasm-simd-threaded.asyncify.mjs"):  # if present, they match
+        p = STATIC / f
+        if p.exists():
+            import hashlib
+            assert hashlib.sha256(p.read_bytes()).hexdigest() in script, f

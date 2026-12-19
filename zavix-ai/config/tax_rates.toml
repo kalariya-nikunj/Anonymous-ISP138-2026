@@ -1,0 +1,10 @@
+# Tax & fee simulator - ILLUSTRATIVE rates for listed equity shares held directly (India).
+# Based on the capital-gains rates announced in the Union Budget of July 2024. Tax rules change and have
+# exceptions: VERIFY with the Income Tax Department or a chartered accountant before relying on any figure.
+# This is a practice calculator, not tax advice.
+
+long_term_after_days = 365          # held longer than 12 months = long-term
+stcg_pct = "20"                     # short-term capital gains rate
+ltcg_pct = "12.5"                   # long-term capital gains rate
+ltcg_exemption_rupees = "125000"    # yearly long-term gains exempt from tax
+cess_pct = "4"                      # health & education cess on the tax

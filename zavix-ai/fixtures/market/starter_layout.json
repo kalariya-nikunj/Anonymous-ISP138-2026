@@ -1,0 +1,19 @@
+{"note": "Layout of the starter practice account, taken from the owner's demo-account structure. Only symbols, quantities, dates and SIP amounts are kept; every price comes from the synthetic market.",
+ "holdings": [
+  {"symbol": "RELIANCE", "qty": 35, "first_bought": "2026-08-14"},
+  {"symbol": "HDFCBANK", "qty": 50, "first_bought": "2026-06-19"},
+  {"symbol": "TCS", "qty": 18, "first_bought": "2026-09-11"},
+  {"symbol": "SBIN", "qty": 45, "first_bought": "2026-07-24"},
+  {"symbol": "SUNPHARMA", "qty": 22, "first_bought": "2026-05-08"},
+  {"symbol": "HAL", "qty": 10, "first_bought": "2026-04-17"}
+ ],
+ "watchlist": ["RELIANCE", "HDFCBANK", "TCS", "SUNPHARMA", "SBIN", "HAL", "BAJFINANCE", "ETERNAL"],
+ "sips": [
+  {"fund": "Parag Parikh Flexi Cap Fund Direct Growth", "monthly": "10000"},
+  {"fund": "Bandhan Small Cap Fund Direct Growth", "monthly": "7500"}
+ ],
+ "alerts": [
+  {"symbol": "RELIANCE", "direction": "above", "offset_pct": 1.0},
+  {"symbol": "SUNPHARMA", "direction": "above", "offset_pct": 0.3},
+  {"symbol": "BHARTIARTL", "direction": "below", "offset_pct": -2.0}
+ ]}

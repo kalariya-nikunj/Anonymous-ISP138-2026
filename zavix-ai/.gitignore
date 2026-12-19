@@ -18,3 +18,8 @@ data/
 *.key
 .claude/settings.local.json
 *.egg-info/
+
+# On-device AI runtime: downloaded by scripts/fetch_ai_runtime.py (GitHub's scanner wrongly flags transformers.min.js)
+web/static/transformers.min.js
+web/static/ort-wasm-simd-threaded.asyncify.mjs
+web/static/ort-wasm-simd-threaded.asyncify.wasm

@@ -464,6 +464,144 @@ Proposal written first ([docs/decisions/0003-website-trading-api.md](docs/decisi
 - The demo database (`data\demo\portfolio_sample.db`) now holds the browser-test order; reset PAPER-1 on the Trade page to start clean.
 - Not uploaded to GitHub yet.
 
+## Session 16 · 19 Dec 2026 · Finishing pass and end-to-end testing
+
+### Completed
+
+- `scripts/e2e_check.py`: runs every command-line demo and drives the website over real HTTP, both on the demo and in real mode on a temporary copy (`data\e2e\`) - adding real-format holdings (RELIANCE, TCS), fetching real Tej HQ prices, valuing, cloning, virtual orders, safety refusals. Result: **23 passed, 0 failed** (22 offline).
+- CSV exports (`zavix-paper export BOOK`, `export --holdings`; UTF-8 with BOM so Excel shows ₹), checked against hand sums.
+- `scripts/evening_prices.ps1` (sync + export in one step; not scheduled).
+- [TESTING.md](TESTING.md): the owner's manual test checklist.
+
+### Problems found and fixed
+
+- The demo briefing deleted its events database on every rebuild; on Windows the running website keeps it open, so adding a holding on the demo site would have crashed its refresh. The file is now reused (imports are repeat-safe) and the briefing closes its database connections. Regression test added.
+- On real data the badge said **LIVE FEEDS** next to end-of-day prices (the "live" was the news feeds). It now says **END OF DAY PRICES**, and the date line spells out "prices: end of day · news: live official feeds".
+
+### Tests run
+
+`.\.venv\Scripts\python -m pytest` → **420 passed**. End-to-end: 23/23 online. Browser check of the real-data site (dashboard, chart of real Reliance bars, Trade page with a clone): correct numbers, no console errors.
+
+### Still needs the owner's decision
+
+Live prices (broker API), editing/deleting holdings on the website (new endpoints), automatic evening updates (scheduled task), practice IPO applications, tax, encrypted backups. Not committed or uploaded yet - waiting for the owner's manual test.
+
+## Session 17 · 19 Dec 2026 · Expo showcase website (owner approved: Vercel, pipeline API, Supabase login, Three.js)
+
+### Completed
+
+- `showcase/`: premium 3D site with Overview, How it works, Live demo, Trust, Team (QR), Login and Sign-up - see [showcase/README.md](showcase/README.md).
+- The real pipeline now has an optional step reporter (`pipeline.run(..., on_step=...)`); `src/zavix/showcase/run.py` runs all eight agents on synthetic data in a fresh temporary folder, stops for human approval, and on approval fills the virtual order - every step with its real timing.
+- API (approved): `POST /api/run` (Supabase login checked by the server, 4 KB limit, fixed input choices) and `GET /api/config` (public settings only). Vercel functions in `api/`, settings in `vercel.json` (security headers).
+- Trust numbers are measured by `showcase/build_data.py`: 440 tests passing, 23 acceptance tests, e2e 22/22, fact-checker 15/15 known-answer claims (5/5 dangerous ones rejected), 4/4 languages identical (89 figures), median 0.31 s per run, ₹0 per run.
+- Checked in the browser: 3D scene, all pages, a live run that stops at "Human approval needed", Approve → "Filled 10 at ₹312.55".
+
+### Problems found and fixed
+
+- A test depended on the time of day (bars stamped with the fetch time looked "future" after noon IST). Fixed.
+- A missing bracket broke the site script; layout fixes for narrower screens (hero padding, menu scrollbar).
+
+### Waiting on the owner
+
+Supabase project (URL + anon key), team details and booth number in `site-config.js`, approval to upload, Vercel import. Risk to check on the first deploy: Vercel's Python version (the project asks for Python 3.13).
+
+## Session 18 · 19 Dec 2026 · Synthetic market, all prototype screens, Data Lab (owner approved)
+
+### Decisions
+
+- Reference UI = the original prototype (byte-identical), so the existing terminal was completed rather than copied.
+- Owner's data files (top-50 stocks, 25 funds, 18 IPOs) mixed real current figures, real ISINs, named fund managers and grey-market data with generated history. Owner chose "real names, label synthetic": only names, symbols, categories and sectors are kept (`fixtures/market/*names*.json`, `universe.json`); every number is generated. Dramatic edge cases (crash, missing split) stay on fictional companies.
+- Approved endpoints: market, funds/SIP, watchlists/alerts, IPO practice, tax simulator, data lab.
+
+### Completed
+
+- `scripts/make_market.py`: reproducible synthetic market (seeded) in the owner's JSON layout plus every agent's format: 50 stocks (15,000 daily bars + fictional edge cases), 250 quarterly results, shareholding, 25 funds (24 factsheets, 2 stale on purpose), 18 IPOs + fictional edge-case IPOs, prices, a portfolio and watchlist, and a synthetic Top-50 index.
+- `src/zavix/lab/`: the data lab (scenario, upload with agent validation, regenerate, reset, full run with step timings).
+- `src/zavix/web/practice.py`: market and stock detail with agent notes, funds/SIP (practice wallet ₹5,00,000), watchlists, alerts, IPO practice (seeded allotment, synthetic listing price), tax & fee simulator. `web/static/screens.js`: the matching screens in the prototype design.
+- `docs/SYNTHETIC_DATA_GUIDE.md`: what synthetic data each agent needs.
+
+### Problems found and fixed
+
+- Agent 07's evidence record lacked its own thresholds ("at least 1.5x the peer median"), so the reviewer withheld 11 true warnings - a latent bug the old test data never triggered.
+- Upcoming IPOs were "filed" after the report date and so invisible; the lab's clock was after the open IPO closed; regenerating opened an empty database before loading the new portfolio.
+
+### Tests run
+
+`pytest` → **455 passed**. On the full synthetic dataset all 8 agents run in about 0.7 s; 198 claims reviewed, none held back. Browser: every page loads without errors; the Data Lab scenario change visibly changes the agents' results.
+
+### Known gaps
+
+- Daily data only (the 1D chart is generated 15-minute candles for display; agents use daily bars).
+- Fund holdings are drawn from the 50 large companies, so small/mid-cap funds hold large caps in this dataset.
+- Not committed or uploaded yet.
+
+## Session 19 · 19 Dec 2026 · Synthetic news desk
+
+- The owner's news file was not imported: it contained invented events about real companies and organisations (regulatory approvals, deals, official statistics) written as genuine reporting, plus grey-market figures.
+- Instead `scripts/make_market.py` writes `news.json`: 14 headlines that only describe the generated market (index close, top gainers/losers, sector leaders, 52-week highs, unusual volume, quarterly revenue, open IPO subscription, best fund) plus one labelled deliberate misprint.
+- The pipeline (`news=` input) turns each story into a media claim whose evidence holds the true data numbers; Agent 04 checks every headline number. Result: 14 stories shown with "media only, needs official confirmation"; the misprint (+10.81% instead of +3.31%) is held back as an unsupported number.
+- Market News tab shows the stories with category filters, sentiment and the reviewer's verdict; the header counts "1 held back".
+- Tests: 3 new (verdicts, data-only content, API).
+
+## Session 20 · 19 Dec 2026 · Synthetic indices, flows, ETFs, calendar, replay, calculators, starter account (owner approved all four)
+
+The owner's "market extras" file and `marketDemoEngine.js` were used for their **structure only**. Not used, and why: its real-looking figures (Nifty/Sensex/USD-INR/gold/FII-DII "anchored to Dec 18") would contradict the synthetic stocks; its "Live Demo Feed" random ticker (simulated prices labelled live); its browser-side account (logic outside the agents); its GMP-based IPO calculator.
+
+### Completed
+
+- `scripts/make_market.py` now also writes `indices.json` (Top-50, Next-25 and 6 sector indices computed from the generated stocks, a 20-day volatility reading, breadth, sector heatmap, generated institutional flows), `etfs.json` (8 ETFs with real names as labels; index trackers follow their generated index, with a computed tracking error; ETF bars give Agent 06 charts and make them tradeable), `calendar.json` (75 generated dated events) and `starter.json`.
+- Starter account follows the owner's layout (`fixtures/market/starter_layout.json`): 6 holdings, 8-stock watchlist, 2 SIPs, 3 price alerts, 1 IPO application - quantities and dates from the file, all prices synthetic. Seeded once per practice database.
+- New read endpoints (approved): `/api/indices`, `/api/etfs`, `/api/calendar`, `/api/replay?step=`, `/api/charges`, `/api/calc`.
+- Screens: index strip, breadth and flows on Stocks & Markets; **Replay session** (steps the generated 15-minute candles, Pause/Resume, labelled SYNTHETIC REPLAY, alerts shown as they would trigger); ETFs and Calendar tabs; charges preview inside the order window; SIP/lump-sum calculator; screener presets; search now finds stocks, funds, ETFs and news.
+
+### Tests
+
+`pytest` all passing; practice tests 24 (7 new: indices, ETFs, calendar, replay, charges/calculators, starter account). Browser: every new tab loads; the replay moved RELIANCE from ₹133.20 to ₹133.80; a virtual ETF order was accepted.
+
+### Known gaps
+
+- Calculators use an assumed rate you type in; nothing is a forecast.
+- Replay covers the last generated session only (25 candles).
+- Not committed or uploaded.
+
+## Session 21 · 19 Dec 2026 · Button check, per-agent testing guide, Agent 08 explained
+
+- **Every button and page was clicked** on a private test copy (`zavix-web --demo --lab-dir data\lab_test --port 8767`, new option; your own `data\lab` untouched): all dashboard tabs, Market (ranges, presets, filters, alert, Take Action), Watchlist, Portfolio, Trade, Assistant (chips, four languages, order refusal) and Data Lab (scenario, run, generate, reset, bad upload refused). No JavaScript errors; every message was a sensible answer or validation.
+- Two small problems found and fixed: an empty seed in the Data Lab showed a Python error (`invalid literal for int()`), and generating a market gave no sign of progress for ~20 s. Now: "seed must be a number from 1 to 999999" and a "about 20 seconds" notice. 1 new test.
+- Written: `docs\AGENT_TESTING_GUIDE.md` (every command was run first and its real output checked) and `docs\AGENT_08_EXPLAINED.md`.
+- Observation (not a bug): the starter portfolio's quantities come from the owner's file but prices are synthetic, so SBIN is 52% of the book and the risk warnings fire. It is a good demo of Agent 03.
+
+## Session 22 · 19 Dec 2026 · Agent 08 becomes a RAG chatbot (owner approved: RAG + rules now, optional browser model later)
+
+- New `src/zavix/agents/assistant/rag.py`: ingestion of the synthetic market + reviewed briefing, 201 chunks (stocks, results, funds, ETFs, IPOs, news, calendar, indices, ranked digests, FAQ), BM25 search with a four-language glossary (`config/chat_glossary.toml`, incl. Hindi/Gujarati stock-name aliases), answers from the existing four-language phrase file (19 new sentence templates), and a **number gate**: an answer is only shown if every number is in the passages it came from.
+- Routing (`cli.chat_reply`): orders refused first; named stocks/funds/ETFs/IPOs and market questions use the search; portfolio-level questions keep the reviewed sections; nothing found = honest "not found" (no FAQ filler for off-topic questions).
+- Endpoints (approved): `POST /api/chat`, `GET /api/chat/sources`. CLI: `zavix-ask chat "..." [--sources]`. The Assistant page shows sources and the grounding check.
+- Withheld claims (the deliberately wrong headline), grey-market quotes and stale-factsheet holdings are never indexed.
+- Research and plan for the optional on-device model: `docs\AGENT_08_CHAT_PLAN.md`. **Not built yet** (Phase 2). No model was downloaded: keyword retrieval already passed all 18 test questions in four languages.
+- Problems found while testing and fixed: the number gate counted "52" of "52-week" as an invented number; off-topic questions matched the FAQ; Hindi/Gujarati stock names found nothing; a Hinglish "which stock rose" question found the funds list.
+- Tests: 37 new in `tests/assistant/test_rag.py`.
+
+## Session 23 · 19 Dec 2026 · Optional on-device AI for Agent 08 (owner approved the downloads and the isolated page)
+
+- Built: Assistant switch "Turn on on-device AI" -> `web/static/ai.html` + `ai.js` (isolated same-site frame, its own security policy: only it may run WebAssembly and reach huggingface.co) running **SmolLM2-360M-Instruct** (273 MB, Apache-2.0) with transformers.js on WebGPU. The runtime files are vendored locally (no CDN): `transformers.min.js`, `ort-wasm-simd-threaded.asyncify.mjs/.wasm` (27 MB). Notices: `docs/THIRD_PARTY_AI.md`. `/api/chat` now also returns `facts` (English passages) for the model to reword.
+- Safety net in the page (`aiCheck`): refuses invented numbers, advice/prediction words, invented prose, answers that skip the top fact, half a range, repeats, questions, junk. Falls back to the written answer. Hindi/Gujarati never use the model.
+- Problems found and fixed on the way: the "web" build of the library needs a bundler (swapped to the self-contained build); the wrong runtime build was vendored (`jsep` vs `asyncify`); a dropped connection mid-download (3 automatic retries added); Qwen2.5-0.5B gave junk in 16-bit (switched to SmolLM2); the number check alone let invented prose and a wrong "best fund" through (replaced by the stricter rules above); a small bug in my own first range rule.
+- Measured: 8 questions -> 4 shown (all correct), 4 refused (all deserved). Honest verdict in `docs/AGENT_08_CHAT_PLAN.md`: safe but of modest value at this model size; it stays optional, off by default.
+- Tests: 6 new in `tests/test_web.py` (policies, file types, locked-down page, parent trusts only its frame, and the check run in Node on real model outputs) + 1 in `tests/assistant/test_rag.py`.
+- Not done: no chat on the public Vercel showcase (needs a new `api/chat.py` - ask first); no automatic quality score.
+
+## Session 24 · 20 Dec 2026 · Every agent alone, all together, and under changed data
+
+- New `scripts/agents_check.py` (A each agent, B all together on many markets, C six scenarios, D damaged uploads with outcome checks, E chat + 25 website endpoints on every market) and `scripts/make_damaged_data.py` (ten ready-made damaged files for the Data Lab). Result: 8 different generated markets, 6 scenarios and 14 damaged inputs all handled correctly.
+- Bugs found by this testing and fixed: (1) the news generator left out numbers that are part of a name ("HDFC Large Cap (Top 100) Fund" on seed 777), so Agent 04 rightly withheld a genuine headline - generator fixed; (2) the page header (value, claim counts) stayed stale after any Data Lab change until a reload - fixed and tested.
+- Not bugs (checked, left alone): an impossible bar (high below low) IS rejected by Agent 06 with a reason; a bar from the future is ignored; Agent 02 always shows a Fed note because Agent 01's Fed releases are in the pipeline, so a quiet day is judged by "no oil/RBI note".
+- Website, in the browser: Data Lab -> Reset -> Run all agents (7 pipeline agents with timings); Generate seed 99: every screen, the chat and the data agreed and changed (portfolio ₹8.9 lakh -> ₹4.2 lakh, TCS ₹2,870 -> ₹1,488); all 14 pages rendered; scenario change visible; no JavaScript errors.
+
+## Session 25 · 20 Dec 2026 · Upload to GitHub
+
+- GitHub push protection blocked the upload: it flagged `web/static/transformers.min.js` line 40 as a "Mistral AI API key" (a false positive: the line is a list of model class names; shortening an unrelated link did not help, so that edit was reverted). Decision (owner): keep the library out of git.
+- The three runtime files are now git-ignored and installed by `scripts/fetch_ai_runtime.py` (pinned URLs, SHA-256 checked, no Node needed). The Assistant page shows "not installed" instead of a broken switch when they are missing; the related tests skip politely.
+
 ---
 
 ### Known gaps

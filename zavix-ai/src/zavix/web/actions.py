@@ -91,6 +91,7 @@ class Workspace:
         self.sync_prices = sync_prices
         self.cfg = load_config()
         self.lock = threading.Lock()  # one change at a time
+        self.api = None  # set by the server; practice endpoints read the reviewed briefing through it
         self._market: E.Market | None = None
         self._market_stamp: float | None = None
         with closing(self._conn()) as c:
@@ -102,10 +103,25 @@ class Workspace:
     # ---------------------------------------------------------------- plumbing
 
     def _conn(self) -> sqlite3.Connection:
+        from . import practice
         conn = connect_portfolio(self.db)
         E.init(conn)
         conn.executescript(AUDIT)
+        practice.ensure(conn, self.db.parent / "starter.json")
         return conn
+
+    def _conn_ro(self):
+        """A connection that is closed after the `with` block (for reads)."""
+        return closing(self._conn())
+
+    def reinit(self) -> None:
+        """After the data lab replaced the dataset: new database, practice book ready again."""
+        self._market = None
+        with closing(self._conn()) as c:
+            if self.demo:
+                book = c.execute("SELECT book_id FROM books WHERE kind='paper' ORDER BY book_id").fetchone()
+                if book:
+                    E.ensure_paper_book(c, book[0], self.cfg, self._demo_start())
 
     def market(self) -> E.Market:
         if not self.bars_file or not Path(self.bars_file).exists():
@@ -260,6 +276,9 @@ class Workspace:
             "/api/paper/reset": self.reset,
             "/api/prices/sync": self.prices_sync,
         }
+        from . import practice
+        if path in practice.POST:
+            return self._run(path, lambda c: practice.POST[path](self.api, c, body))
         m = re.fullmatch(r"/api/paper/orders/(\d+)/(approve|cancel)", path)
         if m:
             return self._run(path, lambda c: self.order_action(c, body, int(m.group(1)), m.group(2)))

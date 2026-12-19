@@ -1,0 +1,131 @@
+{
+ "note": "Company names, board and sector only. All IPO terms, dates, subscription and results in Zavix are SYNTHETIC; grey-market data is deliberately not used.",
+ "ipos": [
+  {
+   "symbol": "ANJALILAB",
+   "company": "Anjali Labtech Ltd.",
+   "board": "mainboard",
+   "sector": "Specialty Diagnostics & Lab Tech",
+   "tab": "open"
+  },
+  {
+   "symbol": "CARLINDIA",
+   "company": "Carlsberg India Ltd.",
+   "board": "mainboard",
+   "sector": "FMCG & Beverages",
+   "tab": "open"
+  },
+  {
+   "symbol": "APPLCONTNR",
+   "company": "APPL Containers Ltd.",
+   "board": "mainboard",
+   "sector": "Industrial Manufacturing & Logistics",
+   "tab": "open"
+  },
+  {
+   "symbol": "SUPREETCHEM",
+   "company": "Supreet Chemicals Ltd.",
+   "board": "mainboard",
+   "sector": "Specialty Chemicals",
+   "tab": "upcoming"
+  },
+  {
+   "symbol": "KRISHNA",
+   "company": "Krishna Buildspace Ltd.",
+   "board": "mainboard",
+   "sector": "Construction & Infrastructure",
+   "tab": "upcoming"
+  },
+  {
+   "symbol": "SAGAR",
+   "company": "Sagar Defence Engineering Ltd.",
+   "board": "mainboard",
+   "sector": "Aerospace & Defense",
+   "tab": "upcoming"
+  },
+  {
+   "symbol": "ECOFUEL",
+   "company": "Eco Fuel Systems (India) Ltd.",
+   "board": "sme",
+   "sector": "Clean Mobility & Auto Ancillary",
+   "tab": "upcoming"
+  },
+  {
+   "symbol": "ZEPTO",
+   "company": "Zepto (Kiranakart Technologies Ltd.)",
+   "board": "mainboard",
+   "sector": "Quick Commerce & Consumer Tech",
+   "tab": "upcoming"
+  },
+  {
+   "symbol": "ATOMBERG",
+   "company": "Atomberg Technologies Ltd.",
+   "board": "mainboard",
+   "sector": "Consumer Electricals",
+   "tab": "closed"
+  },
+  {
+   "symbol": "PRISMOYO",
+   "company": "Oravel Stays Ltd. (OYO)",
+   "board": "mainboard",
+   "sector": "Hospitality & Travel Tech",
+   "tab": "closed"
+  },
+  {
+   "symbol": "LALBABA",
+   "company": "Lalbaba Engineering Ltd.",
+   "board": "mainboard",
+   "sector": "Railways & Heavy Engineering",
+   "tab": "closed"
+  },
+  {
+   "symbol": "INCRDFIN",
+   "company": "InCred Holdings Ltd.",
+   "board": "mainboard",
+   "sector": "Financial Services & NBFC",
+   "tab": "closed"
+  },
+  {
+   "symbol": "VERITASFIN",
+   "company": "Veritas Finance Ltd.",
+   "board": "mainboard",
+   "sector": "Financial Services & MSME Lending",
+   "tab": "closed"
+  },
+  {
+   "symbol": "MEHTAHITEC",
+   "company": "Mehta Hitech Industries Ltd.",
+   "board": "mainboard",
+   "sector": "Industrial Automation & CNC",
+   "tab": "closed"
+  },
+  {
+   "symbol": "MILEGEARS",
+   "company": "Milestone Gears Ltd.",
+   "board": "mainboard",
+   "sector": "Automobiles & Auto Ancillary",
+   "tab": "closed"
+  },
+  {
+   "symbol": "ENCUBE",
+   "company": "Encube Ethicals Ltd.",
+   "board": "mainboard",
+   "sector": "Pharmaceuticals & CDMO",
+   "tab": "closed"
+  },
+  {
+   "symbol": "MONOMARK",
+   "company": "Monomark Engineering (India) Ltd.",
+   "board": "mainboard",
+   "sector": "Precision Engineering",
+   "tab": "closed"
+  },
+  {
+   "symbol": "INTEGRIS",
+   "company": "Integris Medtech Ltd.",
+   "board": "mainboard",
+   "sector": "Healthcare & Medical Devices",
+   "tab": "closed"
+  }
+ ]
+}

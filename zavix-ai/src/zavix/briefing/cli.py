@@ -55,11 +55,16 @@ def cmd_run(a) -> int:
 
 
 def build_demo_briefing(profile: str = "balanced"):
-    """The fixture-night briefing with the synthetic portfolio (fresh demo databases, nothing real touched)."""
+    """The fixture-night briefing with the synthetic portfolio (demo databases only, nothing real touched).
+
+    The events file is reused, not deleted: fixture imports are repeat-safe, and on Windows a file that the running
+    website still has open cannot be deleted."""
     DEMO_EVENTS_DB.parent.mkdir(parents=True, exist_ok=True)
-    if DEMO_EVENTS_DB.exists():
-        DEMO_EVENTS_DB.unlink()
-    collect_fixtures(connect_events(DEMO_EVENTS_DB), load_registry())
+    conn = connect_events(DEMO_EVENTS_DB)
+    try:
+        collect_fixtures(conn, load_registry())
+    finally:
+        conn.close()
     if not portfolio_cli.DEFAULT_DB.exists():
         portfolio_cli.main(["load-sample"])
     return run(BriefingInputs(as_of=DEMO_AS_OF, events_db=DEMO_EVENTS_DB,

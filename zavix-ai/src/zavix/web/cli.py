@@ -30,6 +30,7 @@ from .viewmodel import load_web_config
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="zavix-web", description="Local website (this computer only)")
     p.add_argument("--demo", action="store_true", help="synthetic sample data")
+    p.add_argument("--lab-dir", type=Path, default=None, help="with --demo: keep the synthetic dataset in this folder (default data/lab)")
     p.add_argument("--read-only", action="store_true", help="turn off every change from the website")
     p.add_argument("--port", type=int, default=None)
     p.add_argument("--as-of", default=None)
@@ -93,17 +94,20 @@ def main(argv: list[str] | None = None) -> int:
     config = load_web_config()
     port = a.port or int(config.get("port", 8765))
     print("Preparing the briefing (all agents, reviewed)...")
-    if a.demo:
-        rebuild = briefing_cli.build_demo_briefing
-        db, bars = portfolio_cli.DEFAULT_DB, technical_cli.FIXTURE
+    lab = None
+    if a.demo:  # the synthetic 50-stock market, editable in the data lab
+        from zavix.lab import Lab
+        lab = Lab(a.lab_dir) if a.lab_dir else Lab()
+        rebuild = lab.briefing
+        db, bars = lab.portfolio_db(), lab.path("bars")
     else:
         rebuild = lambda: real_briefing(a)  # noqa: E731
         db, bars = a.portfolio_db, a.bars
     b = rebuild()
     api = Api(b, config, paper_db=db, rebuild=rebuild)
+    api.lab = lab
     if not a.read_only:
-        api.workspace = Workspace(db, bars, demo=a.demo, refresh=api.refresh,
-                                  sync_prices=None if a.demo else sync_prices)
+        api.attach(Workspace(db, bars, demo=a.demo, refresh=api.refresh, sync_prices=None if a.demo else sync_prices))
     server = make_server(api, port)
     mode = "read-only" if a.read_only else "practice trading on (virtual money only)"
     print(f"Zavix AI is running at http://{HOST}:{server.server_address[1]}  ({mode}; this computer only; Ctrl+C to stop)")

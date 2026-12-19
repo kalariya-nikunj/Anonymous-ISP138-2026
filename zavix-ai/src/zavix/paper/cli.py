@@ -176,6 +176,9 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--yes", action="store_true")
     c = sub.add_parser("reconcile"); c.add_argument("book")
     sub.add_parser("backup")
+    c = sub.add_parser("export", help="CSV files (open in Excel) of a practice book, or --holdings for real holdings")
+    c.add_argument("book", nargs="?")
+    c.add_argument("--holdings", action="store_true")
     c = sub.add_parser("restore"); c.add_argument("file", type=Path); c.add_argument("--overwrite", action="store_true")
     return p
 
@@ -196,6 +199,15 @@ def main(argv: list[str] | None = None) -> int:
             from datetime import datetime
             dest = BACKUPS / f"{a.db.stem}-{datetime.now():%Y%m%d-%H%M%S}.db"
             print(f"Backup written: {E.backup(conn, dest)} (not encrypted - keep it on this computer)")
+        elif a.cmd == "export":
+            from .export import export_book, export_holdings
+            if a.holdings:
+                print(f"Written: {export_holdings(conn)}")
+            elif a.book:
+                for f in export_book(conn, a.book, _market(a)):
+                    print(f"Written: {f}")
+            else:
+                print("Give a practice book, e.g. PAPER-1, or --holdings"); return 1
         elif a.cmd == "setup":
             E.ensure_paper_book(conn, a.book, cfg, a.start); print(status_text(conn, a.book, _market(a)))
         elif a.cmd == "create":

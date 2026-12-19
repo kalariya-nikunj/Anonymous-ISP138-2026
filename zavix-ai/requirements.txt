@@ -1,0 +1,3 @@
+# Runtime packages for the Vercel showcase functions (api/). Free, open source.
+pydantic>=2.7,<3
+defusedxml>=0.7
