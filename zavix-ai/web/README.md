@@ -10,6 +10,8 @@ On Vercel, `scripts/build_site.py` packages both sites. The public homepage, dem
 
 Set `SUPABASE_URL`, `SUPABASE_ANON_KEY` (publishable key) and a server-only `ZAVIX_STATE_KEY` (32 random bytes encoded as 64 hex characters). Keep the signing key stable across deployments. Changing it without migrating signatures makes existing saved workspaces unreadable. Keep previews isolated from production data. The database needs row-level security and owner-only SELECT, INSERT and UPDATE on `public.zavix_user_state(user_id uuid primary key references auth.users(id) on delete cascade, payload jsonb not null, updated_at timestamptz not null)`. The hosted site URL and allowed callback are `https://zavix-ai.vercel.app/`.
 
+Deploy `supabase/functions/zavix-workspace/index.ts` to Supabase as `zavix-workspace` with JWT verification enabled. The function checks the session with Supabase Auth and uses the built-in database connection with the authenticated role and transaction-local identity. The project-wide Data API can remain disabled. Only the signed-in owner's practice state is read or changed.
+
 ## Animation and data
 
 - Drag a scene to rotate it. Use the arrows or six scene buttons to switch views. Pause stops the 3D scenes, including the globe and the backdrop behind dialogs. The price strip has its own pause button.

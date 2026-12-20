@@ -1,6 +1,6 @@
 """Vercel adapter for the same synthetic market API served by zavix-web --demo.
 
-Supabase Auth establishes identity, PostgREST enforces row ownership. Only
+Supabase Auth establishes identity, Postgres enforces row ownership. Only
 server-signed state can reach SQLite. A conditional update detects concurrent edits.
 """
 from __future__ import annotations
@@ -18,7 +18,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
-from datetime import datetime, timezone
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
@@ -30,7 +29,7 @@ from zavix.lab import FILES, MARKET_FIXTURES, Lab
 from zavix.web.actions import Workspace
 from zavix.web.server import Api, MAX_BODY, MAX_UPLOAD
 
-TABLE = "zavix_user_state"
+ENDPOINT = "/functions/v1/zavix-workspace"
 MAX_ARCHIVE = 12 * 1024 * 1024
 MAX_JSON = 4 * MAX_ARCHIVE // 3 + 65536
 ALLOWED = set(FILES.values()) | {"lab.json", "portfolio.db"}
@@ -52,20 +51,18 @@ class Store:
         if not self.url.startswith("https://") or not self.url.endswith(".supabase.co"):
             raise RuntimeError("Invalid Supabase configuration")
         self.bearer = bearer
-        self.uid = str(UUID(self.request("/auth/v1/user")["id"]))
-        self.endpoint = f"/rest/v1/{TABLE}"
         self.signing_key = bytes.fromhex(os.environ["ZAVIX_STATE_KEY"].strip())
         if len(self.signing_key) != 32:
             raise RuntimeError("Workspace key missing")
         self.updated = None
 
-    def request(self, path, method="GET", data=None):
+    def request(self, method="GET", data=None):
         headers = {"apikey": self.key, "Authorization": self.bearer, "Accept": "application/json"}
         raw = None
         if data is not None:
-            headers.update({"Content-Type": "application/json", "Prefer": "return=representation"})
+            headers["Content-Type"] = "application/json"
             raw = json.dumps(data, separators=(",", ":")).encode()
-        req = urllib.request.Request(self.url + path, headers=headers, method=method, data=raw)
+        req = urllib.request.Request(self.url + ENDPOINT, headers=headers, method=method, data=raw)
         try:
             with urllib.request.urlopen(req, timeout=18) as res:
                 result = res.read(MAX_JSON + 1)
@@ -73,8 +70,10 @@ class Store:
                 raise RequestError(413, "Your saved dataset is too large.")
             return json.loads(result)
         except urllib.error.HTTPError as exc:
-            if exc.code == 401 or (path.startswith("/auth/") and exc.code == 403):
+            if exc.code == 401:
                 raise RequestError(401, "Your session expired. Sign in again.") from None
+            if exc.code == 413:
+                raise RequestError(413, "Your dataset is too large to save. Try a smaller file.") from None
             if exc.code == 409:
                 raise RequestError(409, "Your workspace changed in another tab. Refresh and try again.") from None
             print(f"Supabase {method} {exc.code}", file=sys.stderr)
@@ -86,11 +85,13 @@ class Store:
         return hmac.digest(self.signing_key, b"zavix:v1:" + self.uid.encode() + b":" + snapshot, "sha256").hex()
 
     def load(self):
-        rows = self.request(f"{self.endpoint}?user_id=eq.{self.uid}&select=updated_at,payload")
-        if not rows:
+        workspace = self.request()
+        self.uid = str(UUID(workspace["user_id"]))
+        row = workspace["row"]
+        if row is None:
             return b""
-        self.updated = rows[0]["updated_at"]
-        data = rows[0]["payload"]
+        self.updated = row["updated_at"]
+        data = row["payload"]
         snapshot = base64.b64decode(data["snapshot"], validate=True)
         if data["version"] != 1 or not hmac.compare_digest(data["signature"], self.signature(snapshot)):
             raise RequestError(422, "Saved workspace integrity check failed. No changes were made.")
@@ -111,15 +112,9 @@ class Store:
             raise RequestError(413, "Your dataset is too large to save. Try a smaller file.")
         data = {"payload": {"version": 1, "snapshot": base64.b64encode(snapshot).decode(),
                             "signature": self.signature(snapshot)},
-                "updated_at": datetime.now(timezone.utc).isoformat()}
-        if self.updated is None:
-            data["user_id"] = self.uid
-            result = self.request(self.endpoint + "?select=user_id", "POST", data)
-        else:
-            where = urllib.parse.urlencode({"user_id": "eq." + self.uid, "updated_at": "eq." + self.updated,
-                                           "select": "user_id"})
-            result = self.request(self.endpoint + "?" + where, "PATCH", data)
-        if not result or result[0]["user_id"] != self.uid:
+                "expected": self.updated}
+        result = self.request("POST", data)
+        if result["user_id"] != self.uid or result["row"]["user_id"] != self.uid:
             raise RequestError(409, "Your workspace changed. Refresh and try again.")
 
 
