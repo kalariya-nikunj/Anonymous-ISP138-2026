@@ -34,7 +34,10 @@ window.zavixCloud = (() => {
       openModal("Account", h("div", { class: "card" }, h("p", {}, session.user.email),
         h("div", { class: "btns" }, h("a", { class: "glass-btn", href: "/#/" }, "Overview"), signOut)));
     });
-    return session.user.email?.split("@")[0]?.slice(0, 18) || "Account";
+    const metadata = session.user.user_metadata || {};
+    const name = [metadata.full_name, metadata.name, metadata.display_name]
+      .find(value => typeof value === "string" && value.trim());
+    return name?.trim() || session.user.email?.split("@")[0] || "Account";
   }
 
   async function request(path, options = {}) {

@@ -63,6 +63,10 @@ button:focus-visible, a:focus-visible, .form-control:focus-visible { outline: 2p
 }
 .brand-orb::after { display: none; }
 .nav-right { gap: 11px; }
+.ist-clock { flex: none; text-align: right; color: #ff6767; line-height: 1.1; white-space: nowrap; }
+.ist-clock strong { display: block; font-size: clamp(16px, 1.5vw, 23px); font-variant-numeric: tabular-nums; }
+.ist-clock small { display: block; font-size: 10px; margin-top: 2px; }
+@media (min-width: 901px) { #searchPill { margin-right: 8px; } }
 .icon-btn, .user-chip { border-color: #ffffff1c; background: #ffffff06; }
 .avatar { background: linear-gradient(140deg,#6aa8ff,#265bcc); }
 #profileName { max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

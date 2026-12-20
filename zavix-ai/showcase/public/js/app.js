@@ -47,9 +47,17 @@ const callback = localLogin ? "http://127.0.0.1:8770/" : location.origin + "/";
 const workspace = localLogin ? "http://127.0.0.1:8765/" : "/workspace";
 const returnedFromAuth = /(?:^#|&)access_token=/.test(location.hash) || new URLSearchParams(location.search).has("code");
 let entering = false;
-function enterWorkspace() {
+function enterWorkspace(session = state.session) {
   if (entering) return;
   entering = true;
+  if (localLogin && session?.user) {
+    const user = session.user;
+    const meta = user.user_metadata || {};
+    const name = [meta.full_name, meta.name, meta.display_name].find(v => typeof v === "string" && v.trim());
+    const label = name?.trim() || user.email?.split("@")[0] || "Account";
+    location.replace(workspace + "#greetingName=" + encodeURIComponent(label));
+    return;
+  }
   location.replace(workspace);
 }
 
@@ -415,7 +423,7 @@ function authPage(kind) {
       if (kind === "signup" && !result.data.session) {
         msg.replaceChildren(h("div", { class: "notice ok" }, "Open the confirmation link in your email to enter your workspace."));
       } else if (result.data.session) {
-        enterWorkspace();
+        enterWorkspace(result.data.session);
       }
     } catch (error) {
       msg.replaceChildren(h("div", { class: "notice err" }, error.message || "Something went wrong."));

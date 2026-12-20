@@ -107,14 +107,13 @@ async function loadShell() {
   const o = await api("/api/overview");
   // Write requests invalidate the API cache, but the data warning must remain visible.
   state.testData = o.test_data;
-  $("greeting").textContent = o.greeting;
-  $("asOf").textContent = o.as_of;
   $("contextLine").textContent = modesText(o.modes);
   const label = $("modeLabel");
   // The badge describes the PRICES. "LIVE" in the modes only ever means news feeds were collected live.
   label.textContent = o.test_data ? "TEST DATA" : (o.modes.includes("END OF DAY") ? "END OF DAY PRICES" : "NO PRICES");
   label.parentElement.classList.toggle("test", o.test_data);
   const name = state.account || (o.greeting.split(", ")[1] || "").trim();
+  state.greetingName = name;
   $("profileName").textContent = name || "Local";
   $("avatar").textContent = (name || "Z").charAt(0).toUpperCase();
   $("reviewSummary").textContent = `${o.review.released} checked · ${o.review.qualified} with warnings · ${o.review.held_back} held back`;
@@ -815,6 +814,11 @@ async function showSources() {
 }
 
 async function init() {
+  // The local demo receives only a display label. Its API uses its own local session.
+  if (location.origin === "http://127.0.0.1:8765" && location.hash.startsWith("#greetingName=")) {
+    state.account = new URLSearchParams(location.hash.slice(1)).get("greetingName")?.slice(0, 128);
+    history.replaceState(null, "", location.pathname + location.search);
+  }
   try {
     if (window.zavixCloud) {
       state.account = await window.zavixCloud.start();
@@ -846,7 +850,27 @@ async function init() {
     const on = document.body.classList.toggle("privacy");
     $("privacyLabel").textContent = on ? "Show" : "Hide";
   });
-  $("fullscreenBtn").addEventListener("click", () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()));
+  const zone = { timeZone: "Asia/Kolkata" };
+  const timeFormat = new Intl.DateTimeFormat("en-GB", {
+    ...zone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  });
+  const dateFormat = new Intl.DateTimeFormat("en-GB", {
+    ...zone, weekday: "short", day: "2-digit", month: "short", year: "numeric"
+  });
+  function updateClock() {
+    const now = new Date();
+    const time = timeFormat.format(now);
+    $("istTime").textContent = time;
+    $("asOf").textContent = time + " IST";
+    const hour = Number(time.slice(0, 2));
+    const period = hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
+    const name = state.account || state.greetingName;
+    const greeting = name ? period + ", " + name : period;
+    if ($("greeting").textContent !== greeting) $("greeting").textContent = greeting;
+    $("istDate").textContent = dateFormat.format(now);
+  }
+  updateClock();
+  window.setInterval(updateClock, 1000);
   $("dataBtn").addEventListener("click", showSources);
   $("modalClose").addEventListener("click", () => $("modal").classList.remove("open"));
   $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").classList.remove("open"); });
