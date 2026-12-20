@@ -138,6 +138,7 @@ async function stocksTab(ws) {
     s.sector, h("span", { class: "muted" }, `${s.trend}${s.rsi ? " · RSI " + s.rsi : ""}`),
     h("div", { class: "btns" }, tradeSlider(s),
       h("button", { class: "glass-btn secondary small", onclick: () => go("market", { symbol: s.symbol }) }, "Chart"))]; }));
+  tbl.classList.add("listed-stocks");
   ws.append(tbl);
   const b = m.metadata.benchmark;
   ws.append(head("Stocks & Markets", m.metadata.label));

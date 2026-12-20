@@ -146,6 +146,43 @@ body { overflow-x: hidden; }
   filter: drop-shadow(0 0 5px rgba(0, 210, 190, 0.28));
 }
 
+@media (max-width: 700px) {
+  .listed-stocks { overflow: visible; }
+  .listed-stocks .stock-table,
+  .listed-stocks .stock-table tbody { display: block; min-width: 0; width: 100%; }
+  .listed-stocks .stock-table thead { display: none; }
+  .listed-stocks .stock-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+  }
+  .listed-stocks .stock-table td { display: block; min-width: 0; padding: 0; overflow-wrap: anywhere; }
+  .listed-stocks .stock-table td:first-child,
+  .listed-stocks .stock-table td:last-child { grid-column: 1 / -1; }
+  .listed-stocks .stock-table td:nth-child(2)::before { content: "Trend (1M)"; }
+  .listed-stocks .stock-table td:nth-child(3)::before { content: "Last"; }
+  .listed-stocks .stock-table td:nth-child(4)::before { content: "Day"; }
+  .listed-stocks .stock-table td:nth-child(5)::before { content: "Sector"; }
+  .listed-stocks .stock-table td:nth-child(6)::before { content: "Agent 06"; }
+  .listed-stocks .stock-table td:nth-child(n+2):nth-child(-n+6)::before {
+    display: block;
+    color: var(--text-muted);
+    font-size: 11px;
+    margin-bottom: 3px;
+  }
+  .listed-stocks .stock-table td:last-child .btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .listed-stocks .trade-slider { width: 100%; min-width: 0; }
+  .listed-stocks .stock-table td:last-child .glass-btn { min-height: 44px; }
+}
+
 /* Corporate calendar */
 .corporate-cal {
   margin: 12px 0;
