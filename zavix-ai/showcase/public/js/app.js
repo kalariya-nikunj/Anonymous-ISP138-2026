@@ -509,7 +509,9 @@ function authPage(kind) {
 }
 
 // ---------------------------------------------------------------- router
-const ROUTES = { "": home, how, demo, trust, team, login: () => authPage("login"), signup: () => authPage("signup") };
+// The public entry point is authentication. The legacy expo remains available
+// only through its explicit information routes, while successful auth opens /workspace.
+const ROUTES = { "": () => authPage("login"), how, demo, trust, team, login: () => authPage("login"), signup: () => authPage("signup") };
 function route() {
   releaseAuthVideo?.();
   const key = location.hash.replace(/^#\/?/, "").split("?")[0];
