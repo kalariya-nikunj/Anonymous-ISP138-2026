@@ -1,4 +1,4 @@
-"""Milestone 5: the local website - API content, safety rules of the server, and the design kept unchanged."""
+"""Local website API content, safety rules, preserved components and animation resources."""
 
 from __future__ import annotations
 
@@ -26,7 +26,8 @@ from zavix.portfolio.store import import_file
 from zavix.web.server import HOST, SECURITY_HEADERS, STATIC, Api, make_server
 
 MORNING = datetime(2026, 12, 18, 7, 0, tzinfo=IST)
-STATIC_FILES = ["index.html", "app.js", "screens.js", "app.css", "prototype.css"]
+SCRIPTS = ["app.js", "screens.js", "market-world.js", "scenes.js"]
+STATIC_FILES = ["index.html", *SCRIPTS, "app.css", "prototype.css", "market.css"]
 
 
 @pytest.fixture
@@ -160,8 +161,11 @@ def test_pages_have_strict_security_headers(server):
 
 
 def test_static_files_and_api_are_served_with_the_right_types(server):
-    r, _ = request(server, "GET", "/app.js")
-    assert r.getheader("Content-Type").startswith("application/javascript")
+    for script in SCRIPTS:
+        r, _ = request(server, "GET", "/" + script)
+        assert r.status == 200 and r.getheader("Content-Type").startswith("application/javascript")
+    r, _ = request(server, "GET", "/market.css")
+    assert r.status == 200 and r.getheader("Content-Type").startswith("text/css")
     r, body = request(server, "GET", "/api/overview")
     assert r.getheader("Content-Type").startswith("application/json") and r.getheader("Cache-Control") == "no-store"
     assert json.loads(body)["kpis"]["value"] == "₹93,938.84"
@@ -194,14 +198,17 @@ def test_no_files_outside_the_static_folder(server, path):
 def test_page_has_no_inline_scripts_or_handlers_and_no_outside_resources():
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     assert not re.search(r"\son[a-z]+\s*=", html)  # no onclick=... (blocked by the security policy anyway)
-    assert re.findall(r"<script[^>]*>", html) == ['<script src="/app.js" defer>', '<script src="/screens.js" defer>']
+    assert re.findall(r"<script[^>]*>", html) == [
+        '<script src="/app.js" defer>', '<script src="/screens.js" defer>',
+        '<script type="module" src="/market-world.js">',
+    ]
     for f in STATIC_FILES:
         text = (STATIC / f).read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", "")  # an SVG name, not a download
         assert "http://" not in text and "cdn" not in text.lower() and "googleapis" not in text
 
 
 def test_script_never_inserts_html_or_stores_anything():
-    js = (STATIC / "app.js").read_text(encoding="utf-8") + (STATIC / "screens.js").read_text(encoding="utf-8")
+    js = "\n".join((STATIC / f).read_text(encoding="utf-8") for f in SCRIPTS)
     for forbidden in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "localStorage",
                       "sessionStorage", "document.cookie"):
         assert forbidden not in js, forbidden

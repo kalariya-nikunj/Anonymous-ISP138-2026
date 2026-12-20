@@ -79,9 +79,11 @@ async function stocksTab(ws) {
     return h("div", { class: "liquid-subcard idx-card" }, h("div", { class: "muted small" }, i.name), val, chg, i.sparkline ? spark(i.sparkline) : null);
   })));
   const br = ix.breadth, fl = ix.flows;
+  const globe = h("canvas", { id: "breadthScene", "aria-hidden": "true" });
+  globe.changes = m.stocks.map(s => s.price.changePct);
   ws.append(h("div", { class: "card-grid" },
     card(h("h3", {}, "Market breadth"), h("p", {}, h("span", { class: "up" }, `${br.advances} advancing`), " · ", h("span", { class: "down" }, `${br.declines} declining`),
-      ` · ratio ${br.advanceDeclineRatio ?? "-"}`), h("p", { class: "muted small" }, "Counted from the 50 synthetic stocks.")),
+      ` · ratio ${br.advanceDeclineRatio ?? "-"}`), globe, h("p", { class: "muted small" }, "Each light represents one of the " + m.stocks.length + " synthetic stocks.")),
     card(h("h3", {}, "Institutional flows (generated)"), h("p", {}, `Foreign ₹${fl.latest.fiiNetCr} cr · Domestic ₹${fl.latest.diiNetCr} cr on ${fl.latest.date}`),
       h("p", { class: "muted small" }, `${fl.streakNote}. Month so far: foreign ₹${fl.monthToDate.fiiNetCr} cr, domestic ₹${fl.monthToDate.diiNetCr} cr.`),
       table(["Date", "Foreign (₹ cr)", "Domestic (₹ cr)"], fl.dailyTrend.map((d) => [d.date, h("span", { class: pctCls(d.fiiNetCr) }, String(d.fiiNetCr)),
@@ -258,6 +260,7 @@ async function ipoPractice(ws) {
 
 /* ---------- Market: screener + stock detail ---------- */
 async function marketScreen(ws) {
+  if (!state.hasMarket) return marketPage(ws);
   let m;
   try { m = await api("/api/market"); } catch { return marketPage(ws); }  // real-data mode: Agent 06 charts only
   ws.append(head("Market screener", m.metadata.label));
@@ -281,12 +284,15 @@ async function marketScreen(ws) {
     h("div", {}, h("div", { class: "stock-symbol" }, s.symbol), h("div", { class: "stock-name" }, s.sector)), inr(s.price.ltp),
     h("span", { class: pctCls(s.price.changePct) }, signed(s.price.changePct)), h("span", { class: pctCls(s.performancePct["1Y"]) }, signed(s.performancePct["1Y"])),
     String(s.fundamentals.peRatio), s.fundamentals.marketCapCr.toLocaleString("en-IN"),
-    h("button", { class: "glass-btn secondary small", onclick: () => { state.symbol = s.symbol; render(); } }, "Open")])));
+    h("button", { class: "glass-btn secondary small", onclick: () => go("market", { symbol: s.symbol }) }, "Open")])));
   const sym = state.symbol || rows[0]?.symbol;
   if (!sym) return;
   const d = await api("/api/market/" + encodeURIComponent(sym));
   const rng = state.range || "1Y";
-  ws.append(head(`${d.symbol} · ${d.name}`, `${d.sector} · synthetic data`));
+  const detail = head(`${d.symbol} · ${d.name}`, `${d.sector} · synthetic data`);
+  detail.classList.add("stock-detail");
+  detail.tabIndex = -1;
+  ws.append(detail);
   ws.append(summary([["Last", inr(d.price.ltp)], ["Day", signed(d.price.changePct), pctCls(d.price.changePct)], ["52W range", `${inr(d.range52Week.low)} - ${inr(d.range52Week.high)}`],
     ["P/E", String(d.fundamentals.peRatio)], ["Mkt cap", "₹" + d.fundamentals.marketCapCr.toLocaleString("en-IN") + " cr"], ["Beta", String(d.fundamentals.beta)]]));
   ws.append(chips(["1D", "1W", "1M", "1Y", "5Y"], rng, (r) => { state.range = r; render(); }));
@@ -309,6 +315,11 @@ async function marketScreen(ws) {
 
 /* ---------- Watchlist page ---------- */
 async function watchlistPage(ws) {
+  if (!state.hasMarket) {
+    portfolioWatchlist(ws, await api("/api/portfolio"));
+    ws.append(h("button", { class: "glass-btn", onclick: () => go("portfolio") }, "Open portfolio"));
+    return;
+  }
   const [w, al, m] = await Promise.all([api("/api/watchlists"), api("/api/alerts"), api("/api/market")]);
   ws.append(head("Watchlists", "Tracked only - no quantity and no weight in any total."));
   const name = input({ placeholder: "New list name", maxlength: "40" });
@@ -348,15 +359,20 @@ function taxCard(ws) {
     } catch (e) { out.replaceChildren(empty(e.message)); }
   };
   ws.append(head("Tax & fee simulator", "Illustrative only - not tax advice."));
+  const calculate = h("button", { class: "glass-btn small", onclick: run }, "Calculate");
   ws.append(h("div", { class: "liquid-subcard card" }, h("div", { class: "form-grid" }, field("Buy price ₹", buy), field("Sell price ₹", sell), field("Quantity", qty),
-    field("Days held", days), h("div", { class: "btns" }, h("button", { class: "glass-btn small", onclick: run }, "Calculate"))), out));
-  run();
+    field("Days held", days), h("div", { class: "btns" }, calculate)), out));
+  if (state.hasMarket) run();
+  else {
+    for (const control of [buy, sell, qty, days, calculate]) control.disabled = true;
+    out.append(empty("The tax simulator is available in the synthetic demo only."));
+  }
 }
 
 /* ---------- Data Lab: feed synthetic data, re-run all agents, watch each step ---------- */
 async function labPage(ws) {
-  let d;
-  try { d = await api("/api/lab"); } catch { ws.append(head("Data lab"), empty("The data lab runs on the synthetic market: start the site with --demo.")); return; }
+  if (!state.hasMarket) { ws.append(head("Data lab"), empty("The data lab runs on the synthetic market: start the site with --demo.")); return; }
+  const d = await api("/api/lab");
   ws.append(head("Data lab", "Feed SYNTHETIC data to the eight agents and watch them work. Never upload real account or price data."));
   ws.append(summary([["Dataset seed", String(d.seed)], ["News scenario", d.scenario], ["Stocks", String(d.stocks)], ["Benchmark", d.benchmark],
     ["Last full run", d.last_run_ms != null ? d.last_run_ms + " ms" : "-"]]));

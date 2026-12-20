@@ -1,3 +1,4 @@
+let releaseAuthVideo;
 // Zavix AI expo showcase. Every value is inserted as text (never HTML). Demo data is SYNTHETIC.
 import { SITE } from "./site-config.js";
 import { initScene, NODES } from "./scene.js";
@@ -362,34 +363,130 @@ function team() {
 
 function authPage(kind) {
   scene.setMood("dim");
-  const msg = h("div", {});
-  const email = h("input", { type: "email", required: true, autocomplete: "email", placeholder: "you@example.com" });
-  const pw = h("input", { type: "password", required: true, minlength: "8", autocomplete: kind === "login" ? "current-password" : "new-password", placeholder: "At least 8 characters" });
-  const submit = h("button", { class: "btn", type: "submit" }, kind === "login" ? "Log in" : "Create account");
-  const form = h("form", { onsubmit: async (e) => {
+  const msg = h("div", { role: "status", "aria-live": "polite" });
+  const email = h("input", { id: "account-email", type: "email", required: true, autocomplete: "email", placeholder: "you@example.com" });
+  const password = h("input", { id: "account-password", type: "password", required: true, minlength: "8",
+    autocomplete: kind === "login" ? "current-password" : "new-password", placeholder: "At least 8 characters" });
+  const reveal = h("button", { type: "button", class: "reveal", "aria-label": "Show password", onclick: () => {
+    const show = password.type === "password";
+    password.type = show ? "text" : "password";
+    reveal.textContent = show ? "Hide" : "Show";
+    reveal.setAttribute("aria-label", (show ? "Hide" : "Show") + " password");
+  } }, "Show");
+  const secret = h("div", { class: "secret-field" }, password, reveal);
+  const submit = h("button", { class: "btn", type: "submit" }, kind === "login" ? "Sign in" : "Create account");
+  const form = h("form", { class: "auth-form", onsubmit: async e => {
     e.preventDefault();
-    if (!state.sb) { msg.replaceChildren(h("div", { class: "notice err" }, "Login is not configured on this deployment yet.")); return; }
+    if (!state.sb) {
+      msg.replaceChildren(h("div", { class: "notice err" }, "Sign in is not configured on this deployment yet."));
+      return;
+    }
+    if (submit.disabled) return;
     submit.disabled = true;
+    const caption = submit.textContent;
+    submit.textContent = "Please wait…";
     try {
-      const r = kind === "login" ? await state.sb.auth.signInWithPassword({ email: email.value, password: pw.value })
-        : await state.sb.auth.signUp({ email: email.value, password: pw.value });
-      if (r.error) throw r.error;
-      if (kind === "signup" && !r.data.session) msg.replaceChildren(h("div", { class: "notice ok" }, "Check your email to confirm your account, then log in."));
-      else { toast("Welcome!"); location.hash = "#/demo"; }
-    } catch (err) { msg.replaceChildren(h("div", { class: "notice err" }, err.message || "Something went wrong")); }
-    finally { submit.disabled = false; }
-  } }, h("label", { class: "mono small muted" }, "EMAIL"), email, h("label", { class: "mono small muted" }, "PASSWORD"), pw, submit, msg);
-  view.replaceChildren(h("div", { class: "wrap" }, h("div", { class: "panel auth" },
-    h("div", { class: "eyebrow" }, kind === "login" ? "Welcome back" : "Create an account"),
-    h("h2", { class: "title", style: "font-size:36px" }, kind === "login" ? "Log in" : "Sign up"),
-    h("p", { class: "muted small" }, "Only needed for the live sandbox. Use any email; never your bank or broker password."),
-    form,
-    h("p", { class: "small muted", style: "margin-top:16px" }, kind === "login" ? h("span", {}, "New here? ", h("a", { href: "#/signup" }, "Sign up")) : h("span", {}, "Have an account? ", h("a", { href: "#/login" }, "Log in"))))));
+      const result = kind === "login"
+        ? await state.sb.auth.signInWithPassword({ email: email.value.trim(), password: password.value })
+        : await state.sb.auth.signUp({ email: email.value.trim(), password: password.value,
+          options: { emailRedirectTo: location.origin + "/" } });
+      if (result.error) throw result.error;
+      if (kind === "signup" && !result.data.session) {
+        msg.replaceChildren(h("div", { class: "notice ok" }, "Check your email to confirm your account, then ",
+          h("a", { href: "#/login" }, "sign in"), "."));
+      } else {
+        toast("Welcome!");
+        location.hash = "#/demo";
+      }
+    } catch (error) {
+      msg.replaceChildren(h("div", { class: "notice err" }, error.message || "Something went wrong."));
+    } finally {
+      submit.disabled = false;
+      submit.textContent = caption;
+    }
+  } }, h("label", { for: "account-email" }, "Email address"), email,
+  h("label", { for: "account-password" }, "Password"), secret, submit, msg);
+
+  const google = h("button", { type: "button", class: "google-auth", onclick: async () => {
+    if (!state.sb) {
+      msg.replaceChildren(h("div", { class: "notice err" }, "Sign in is not configured on this deployment yet."));
+      return;
+    }
+    google.disabled = true;
+    try {
+      const { error } = await state.sb.auth.signInWithOAuth({
+        provider: "google", options: { redirectTo: location.origin + "/" },
+      });
+      if (error) throw error;
+    } catch (error) {
+      msg.replaceChildren(h("div", { class: "notice err" }, error.message || "Google sign in could not start."));
+      google.disabled = false;
+    }
+  } }, h("img", { src: "/google-g.svg", alt: "", width: "19", height: "19" }), "Continue with Google");
+
+  const video = h("video", { class: "auth-film", autoplay: true, muted: true, loop: true,
+    playsinline: true, preload: "metadata", poster: "/media/market-core-poster.jpg", "aria-hidden": "true" },
+    h("source", { src: "/media/market-core.mp4", type: "video/mp4" }));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  if (reduceMotion.matches) video.removeAttribute("autoplay");
+  const stage = h("section", { class: "auth-stage" }, video,
+    h("div", { class: "auth-film-shade" }),
+    h("a", { class: "join-brand", href: "#/" }, "Zavix", h("b", {}, ".AI")),
+    h("div", { class: "auth-story" },
+      h("span", { class: "story-kicker" }, "ZAVIX  /  MARKET INTELLIGENCE"),
+      h("h2", {}, kind === "login" ? "The market moves." : "See the signal."),
+      h("p", {}, kind === "login" ? "Your research workspace is ready when you are." :
+        "Research Indian equities. Practise with virtual funds.")),
+    h("div", { class: "film-caption" }, h("span", {}, h("i", {}), "MARKET FLOW"),
+      h("b", {}, "Signals, connected")));
+  const card = h("section", { class: "join-card" },
+    h("div", { class: "card-kicker" }, kind === "login" ? "YOUR WORKSPACE" : "START WITH ZAVIX"),
+    h("h1", {}, kind === "login" ? "Welcome back" : "Create your account"),
+    h("p", {}, kind === "login" ? "Sign in to continue to your market workspace." :
+      "Get access to the Zavix AI market sandbox."),
+    google, h("div", { class: "email-rule" }, "or continue with email"), form,
+    h("footer", {}, kind === "login"
+      ? h("span", {}, "New to Zavix? ", h("a", { href: "#/signup" }, "Create account ↗"))
+      : h("span", {}, "Already have an account? ", h("a", { href: "#/login" }, "Sign in ↗"))),
+    h("div", { class: "account-footnote" }, "For the live sandbox · virtual money only"));
+  view.replaceChildren(h("div", { class: "join-shell" }, stage, card));
+  const motionChange = () => {
+    if (reduceMotion.matches) video.pause();
+    else video.play().catch(() => {});
+  };
+  reduceMotion.addEventListener("change", motionChange);
+  let pointerFrame = 0;
+  const onPointer = e => {
+    if (e.pointerType !== "mouse" || reduceMotion.matches || pointerFrame) return;
+    pointerFrame = requestAnimationFrame(() => {
+      const rect = stage.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width - .5;
+      const y = (e.clientY - rect.top) / rect.height - .5;
+      stage.style.setProperty("--pointer-x", (-x * 3.5) + "deg");
+      stage.style.setProperty("--pointer-y", (y * 2.7) + "deg");
+      stage.style.setProperty("--depth-x", (-x * 10) + "px");
+      stage.style.setProperty("--depth-y", (y * 8) + "px");
+      pointerFrame = 0;
+    });
+  };
+  const resetPointer = () => {
+    for (const [name, value] of [["--pointer-x", "0deg"], ["--pointer-y", "0deg"],
+      ["--depth-x", "0px"], ["--depth-y", "0px"]]) stage.style.setProperty(name, value);
+  };
+  view.querySelector(".join-shell").addEventListener("pointermove", onPointer);
+  view.querySelector(".join-shell").addEventListener("pointerleave", resetPointer);
+  if (!reduceMotion.matches) video.play().catch(() => {});
+  releaseAuthVideo = () => {
+    video.pause();
+    reduceMotion.removeEventListener("change", motionChange);
+    cancelAnimationFrame(pointerFrame);
+  };
 }
 
 // ---------------------------------------------------------------- router
 const ROUTES = { "": home, how, demo, trust, team, login: () => authPage("login"), signup: () => authPage("signup") };
 function route() {
+  releaseAuthVideo?.();
   const key = location.hash.replace(/^#\/?/, "").split("?")[0];
   const fn = ROUTES[key] || home;
   document.body.classList.toggle("dim", key !== "");

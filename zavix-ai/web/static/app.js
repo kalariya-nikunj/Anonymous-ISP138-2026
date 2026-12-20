@@ -104,8 +104,11 @@ const MODE_TEXT = { LIVE: "news: live official feeds", "END OF DAY": "prices: en
 const modesText = (modes) => modes.map((m) => MODE_TEXT[m] || m.toLowerCase()).join(" · ");
 async function loadShell() {
   const o = await api("/api/overview");
+  // Write requests invalidate the API cache, but the data warning must remain visible.
+  state.testData = o.test_data;
   $("greeting").textContent = o.greeting;
-  $("asOf").textContent = "Morning briefing · as of " + o.as_of + " · " + modesText(o.modes);
+  $("asOf").textContent = o.as_of;
+  $("contextLine").textContent = modesText(o.modes);
   const label = $("modeLabel");
   // The badge describes the PRICES. "LIVE" in the modes only ever means news feeds were collected live.
   label.textContent = o.test_data ? "TEST DATA" : (o.modes.includes("END OF DAY") ? "END OF DAY PRICES" : "NO PRICES");
@@ -140,6 +143,7 @@ async function loadShell() {
   const side = $("sidebar");
   side.replaceChildren(
     h("div", { class: "liquid-glass index-card" }, h("h3", {}, "Figures in this briefing"),
+      h("p", { class: "muted" }, "Morning briefing · as of " + o.as_of + " · " + modesText(o.modes)),
       o.ticker.map((t) => h("div", { class: "index-row" }, h("span", { class: "index-name" }, t.label),
         h("span", { class: "index-right" }, h("span", { class: "index-val" }, t.value), h("span", { class: "index-chg " + t.cls }, t.note))))),
     h("div", { class: "liquid-glass index-card" }, h("h3", {}, "Data sources"),
@@ -149,11 +153,64 @@ async function loadShell() {
           h("span", { class: "index-val muted" }, s.live ? "live on" : "live off"))))),
   );
   $("gapDot").hidden = !o.sources.some((s) => s.problems.length);
+  $("benchmark").hidden = true;
+  $("quotes").replaceChildren();
+  const market = o.test_data && await api("/api/market").catch(() => null);
+  state.hasMarket = !!market;
+  if (market) {
+    const indices = await api("/api/indices").catch(() => null);
+    if (indices) showMarketSnapshot(market, indices);
+  }
+}
+
+function showMarketSnapshot(market, indices) {
+  const { advances, declines, unchanged } = indices.breadth;
+  $("contextLine").replaceChildren(
+    h("span", {}, h("b", { class: "up" }, "▲ " + advances), " Advancing"),
+    h("span", {}, h("b", { class: "down" }, "▼ " + declines), " Declining"),
+    h("span", {}, h("b", {}, unchanged), " Unchanged"));
+  const movers = [...market.stocks].sort((a, b) => b.price.changePct - a.price.changePct);
+  for (const s of [movers[0], movers.at(-1)]) {
+    if (!s) continue;
+    $("quotes").append(h("button", { title: "Open " + s.symbol + " · synthetic day change",
+      onclick: () => go("market", { symbol: s.symbol }) }, s.symbol,
+      h("b", { class: pctCls(s.price.changePct) }, signed(s.price.changePct))));
+  }
+  const idx = indices.indices.find((i) => i.symbol === "SYN50");
+  if (!idx?.sparkline?.length) return;
+  const box = $("benchmark");
+  const c = h("canvas", { role: "img", "aria-label": idx.name + " · synthetic intraday trend" });
+  c.width = 720;
+  c.height = 168;
+  const ctx = c.getContext("2d");
+  if (!ctx) return;
+  const low = Math.min(...idx.sparkline), high = Math.max(...idx.sparkline);
+  const color = idx.changePct >= 0 ? "#61e9b0" : "#ff8078";
+  const fill = ctx.createLinearGradient(0, 0, 0, 168);
+  fill.addColorStop(0, color + "66");
+  fill.addColorStop(1, color + "00");
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = color;
+  ctx.beginPath();
+  idx.sparkline.forEach((v, i) => ctx.lineTo(i * 704 / Math.max(idx.sparkline.length - 1, 1),
+    146 - (v - low) / (high - low || 1) * 130));
+  ctx.stroke();
+  ctx.lineTo(704, 168);
+  ctx.lineTo(0, 168);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  box.replaceChildren(h("div", { class: "card-top" }, h("h3", {}, idx.name), h("small", {}, "1D")),
+    h("div", { class: "index-plot" }, h("div", {}, h("strong", {}, idx.value.toLocaleString("en-IN", { minimumFractionDigits: 2 })),
+      h("b", { class: pctCls(idx.changePct) }, signed(idx.changePct), " day change")), c),
+    h("div", { class: "holdings-foot" }, h("span", {}, "Day low ", h("strong", {}, idx.dayLow.toLocaleString("en-IN"))),
+      h("span", {}, "Day high ", h("strong", {}, idx.dayHigh.toLocaleString("en-IN")))));
+  box.hidden = false;
 }
 
 /* ---------- pages ---------- */
 async function dashboard(ws) {
-  const synthetic = await api("/api/market").then(() => true, () => false);
+  const synthetic = state.hasMarket;
   const tabs = synthetic
     ? [["stocks", "Stocks & Markets"], ["ipo", "IPO"], ["funds", "Mutual Funds"], ["etfs", "ETFs"], ["calendar", "Calendar"],
        ["trades", "Action Taken (My Trades)"],
@@ -271,14 +328,19 @@ async function portfolioPage(ws) {
   ws.querySelectorAll(".bar-fill").forEach((el) => { el.style.width = Math.min(100, parseFloat(el.dataset.w)) + "%"; });
   ws.append(head("Risk warnings"));
   ws.append(p.breaches.length ? list(p.breaches) : empty("Within all limits of your risk profile."));
+  portfolioWatchlist(ws, p);
+  ws.append(head("Gaps"));
+  ws.append(p.gaps.length ? list(p.gaps) : empty("None."));
+  await practiceBooks(ws);
+}
+
+function portfolioWatchlist(ws, p) {
   ws.append(head("Watchlist", "Tracked only - no quantity and no weight in any total."));
+  if (!p.has_portfolio) return ws.append(empty("No portfolio loaded."));
   ws.append(p.watchlist.length ? h("ul", { class: "plain-list" }, p.watchlist.map((w) => h("li", {}, `${w.name} · ${w.sector} `,
     state.canWrite ? h("button", { class: "glass-btn secondary small", onclick: () => confirmBox("Remove from watchlist",
       [w.name], "Remove", async () => { toast((await post("/api/watchlist/remove", { instrument_id: w.id })).message); render(); }) }, "Remove") : null)))
     : empty("Empty."));
-  ws.append(head("Gaps"));
-  ws.append(p.gaps.length ? list(p.gaps) : empty("None."));
-  await practiceBooks(ws);
 }
 
 async function holdingsForms(ws) {
@@ -573,7 +635,7 @@ function aiGenerate(question, facts, language) {
 }
 
 async function assistantPage(ws) {
-  const synthetic = await api("/api/market").then(() => true, () => false);
+  const synthetic = state.hasMarket;
   ws.append(head("Assistant", synthetic
     ? "Ask about any stock, fund, ETF, IPO, news or date in the synthetic market - in English, Hindi, Hinglish or Gujarati. Every answer lists its sources. It cannot place orders."
     : "Answers from the reviewed briefing in English, Hindi, Hinglish or Gujarati. It cannot place orders."));
@@ -661,28 +723,61 @@ function renderAnswer(text) {
 const PAGES = { dashboard, market: marketPage, portfolio: async (ws) => { await portfolioPage(ws); await holdingsForms(ws); },
   trade: tradePage, assistant: assistantPage };
 
-async function render() {
-  document.querySelectorAll(".nav-link").forEach((b) => b.classList.toggle("active", b.dataset.page === state.page));
-  const ws = $("workspace");
-  const fresh = h("div", {});
-  const o = state.cache["/api/overview"];
-  if (o && o.test_data) fresh.append(h("div", { class: "banner" }, "SYNTHETIC DATA: every price, figure, chart, fund NAV and IPO term is generated. Real company and fund names are used only as labels - this is not their real data. Not advice."));
-  try { await PAGES[state.page](fresh); } catch (e) { fresh.append(empty("Could not load this page: " + e.message)); }
-  ws.replaceChildren(fresh);
+const pageTitles = { dashboard: "Market overview", market: "Market", portfolio: "Portfolio", trade: "Practice trading",
+  assistant: "Assistant", watchlist: "Watchlist", lab: "Data Lab" };
+let renderId = 0;
+function notifyView() {
+  const detail = state.page === "dashboard" ? state.tab : state.page;
+  document.dispatchEvent(new CustomEvent("market-view", { detail }));
 }
 
-function go(page, extra) { Object.assign(state, { page }, extra || {}); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+async function render(focusChart = false) {
+  const id = ++renderId;
+  const home = state.page === "dashboard";
+  document.body.classList.toggle("compact", !home);
+  $("pageTitle").textContent = pageTitles[state.page];
+  $("explore").firstElementChild.textContent = home ? "Explore market" : "Open workspace";
+  document.querySelectorAll(".nav-link").forEach((b) => {
+    const active = b.dataset.page === state.page;
+    b.classList.toggle("active", active);
+    if (active) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  const ws = $("workspace");
+  if (ws.dataset.page !== state.page) {
+    ws.dataset.page = state.page;
+    ws.replaceChildren(empty("Loading " + pageTitles[state.page] + "…"));
+    notifyView();
+  }
+  const fresh = h("div", {});
+  if (state.testData) fresh.append(h("div", { class: "banner" }, "SYNTHETIC DATA: every price, figure, chart, fund NAV and IPO term is generated. Real company and fund names are used only as labels - this is not their real data. Not advice."));
+  try { await PAGES[state.page](fresh); } catch (e) { fresh.append(empty("Could not load this page: " + e.message)); }
+  if (id !== renderId) return;
+  ws.replaceChildren(fresh);
+  notifyView();
+  if (focusChart === true) {
+    const title = fresh.querySelector(".stock-detail");
+    title?.focus({ preventScroll: true });
+    title?.scrollIntoView({ block: "start" });
+  }
+}
+
+function go(page, extra) {
+  Object.assign(state, { page }, extra || {});
+  render(page === "market" && !!extra?.symbol);
+  window.scrollTo(0, 0);
+}
 
 async function setupSearch() {
   const box = $("globalSearch"), results = $("searchResults");
   const idx = (await api("/api/search")).items;
-  try {  // synthetic market: also stocks, funds, ETFs and news headlines
+  if (state.hasMarket) try {  // synthetic market: also stocks, funds, ETFs and news headlines
     const [m, f, e, b] = await Promise.all([api("/api/market"), api("/api/funds"), api("/api/etfs"), api("/api/briefing")]);
     idx.push(...m.stocks.map((x) => ({ name: `${x.symbol} · ${x.name}`, kind: "stock", page: "stock", id: x.symbol })),
       ...f.funds.map((x) => ({ name: x.name, kind: "fund", page: "funds" })),
       ...e.etfs.map((x) => ({ name: `${x.symbol} · ${x.name}`, kind: "ETF", page: "etfs" })),
       ...(b.news || []).map((x) => ({ name: x.headline, kind: "news", page: "news" })));
-  } catch { /* real-data mode */ }
+  } catch { /* Keep the reviewed search results if a supplementary feed is unavailable. */ }
   const close = () => { results.hidden = true; };
   box.addEventListener("input", () => {
     const q = box.value.trim().toLowerCase();
@@ -717,6 +812,11 @@ async function showSources() {
 }
 
 function init() {
+  $("explore").addEventListener("click", () => {
+    if (state.page === "dashboard") return go("market");
+    $("mainGrid").focus({ preventScroll: true });
+    $("mainGrid").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  });
   document.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("click", () => go(b.dataset.page)));
   $("brandHome").addEventListener("click", (e) => { e.preventDefault(); go("dashboard", { tab: "changes" }); });
   $("tickerPause").addEventListener("click", () => {
