@@ -8,7 +8,7 @@ root = Path(__file__).resolve().parents[1]
 output = root / "dist"
 shutil.copytree(root / "showcase/public", output, dirs_exist_ok=True)
 for source in (root / "web/static").iterdir():
-    if source.is_file() and source.suffix in {".js", ".css", ".html", ".txt"}:
+    if source.is_file() and source.suffix in {".js", ".css", ".html", ".txt", ".png"}:
         if source.name == "index.html":
             page = source.read_text(encoding="utf-8").replace(
                 '<script src="/app.js" defer>',

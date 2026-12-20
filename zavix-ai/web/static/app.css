@@ -138,6 +138,14 @@ body { overflow-x: hidden; }
 .flash { animation: flash 0.8s ease-out; }
 @keyframes flash { from { background: rgba(250, 204, 21, 0.35); } to { background: transparent; } }
 
+.dashboard-logo {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  flex: 0 0 34px;
+  filter: drop-shadow(0 0 5px rgba(0, 210, 190, 0.28));
+}
+
 /* Corporate calendar */
 .corporate-cal {
   margin: 12px 0;
