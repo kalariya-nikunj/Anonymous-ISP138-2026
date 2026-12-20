@@ -11,13 +11,59 @@ function spark(values) {
   const NS = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 60 20"); svg.setAttribute("class", "spark"); svg.setAttribute("aria-hidden", "true");
-  const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
-  const pts = values.map((v, i) => `${(i / (values.length - 1)) * 60},${18 - ((v - lo) / span) * 16}`).join(" ");
   const pl = document.createElementNS(NS, "polyline");
-  pl.setAttribute("points", pts); pl.setAttribute("fill", "none"); pl.setAttribute("stroke-width", "1.5");
-  pl.setAttribute("stroke", values[values.length - 1] >= values[0] ? "#34d399" : "#f87171");
+  pl.setAttribute("fill", "none"); pl.setAttribute("stroke-width", "1.5");
   svg.append(pl);
+  updateSpark(svg, values);
   return svg;
+}
+
+function updateSpark(svg, values) {
+  const pl = svg.firstElementChild;
+  if (!pl || !values.length) return;
+  const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+  const pts = values.map((v, i) => `${(i / Math.max(values.length - 1, 1)) * 60},${18 - ((v - lo) / span) * 16}`).join(" ");
+  pl.setAttribute("points", pts);
+  pl.setAttribute("stroke", values[values.length - 1] >= values[0] ? "#34d399" : "#f87171");
+}
+
+function updateReplaySpark(cell, price, step, steps) {
+  const NS = "http://www.w3.org/2000/svg";
+  if (step === 0 || !cell.session) cell.session = [];
+  cell.session.push(price);
+  const history = cell.history.slice(0, -1);
+  const values = [...history, ...cell.session];
+  if (!values.length) return;
+  const lo = Math.min(...values), span = Math.max(...values) - lo || 1;
+  const y = value => 32 - (value - lo) / span * 28;
+  const split = 72;
+  const oldPoints = history.map((v, i) => [i * split / Math.max(history.length - 1, 1), y(v)]);
+  const livePoints = cell.session.map((v, i) => [split + i * 46 / Math.max(steps - 1, 1), y(v)]);
+  const points = list => list.map(p => p.join(",")).join(" ");
+  const svg = cell.trend;
+  svg.classList.add("spark-replaying");
+  svg.setAttribute("viewBox", "0 0 120 36");
+  const historical = svg.firstElementChild;
+  historical.setAttribute("points", points(oldPoints));
+  historical.setAttribute("stroke", "#8295a9");
+  if (!cell.liveLine) {
+    cell.liveLine = document.createElementNS(NS, "polyline");
+    cell.liveLine.setAttribute("fill", "none");
+    cell.liveLine.setAttribute("stroke-width", "2.5");
+    cell.marker = document.createElementNS(NS, "circle");
+    cell.marker.setAttribute("r", "3");
+    cell.marker.setAttribute("stroke", "#fff");
+    cell.marker.setAttribute("stroke-width", "1");
+    svg.append(cell.liveLine, cell.marker);
+  }
+  const color = price >= cell.session[0] ? "#34d399" : "#f87171";
+  const joined = oldPoints.length ? [oldPoints.at(-1), ...livePoints] : livePoints;
+  cell.liveLine.setAttribute("points", points(joined));
+  cell.liveLine.setAttribute("stroke", color);
+  const [x, yy] = livePoints.at(-1);
+  cell.marker.setAttribute("cx", x);
+  cell.marker.setAttribute("cy", yy);
+  cell.marker.setAttribute("fill", color);
 }
 
 async function practiceBook() {
@@ -131,10 +177,11 @@ async function stocksTab(ws) {
   const cells = {};
   const tbl = table(["Company", "Trend (1M)", "Last", "Day", "Sector", "Agent 06", "Action"], rows.map((s) => {
     const last = h("span", { class: "num" }, inr(s.price.ltp)), day = h("span", { class: pctCls(s.price.changePct) }, signed(s.price.changePct));
-    cells[s.symbol] = { last, day };
+    const trend = spark(s.spark);
+    cells[s.symbol] = { last, day, trend, history: s.spark };
     return [
     h("div", {}, h("div", { class: "stock-symbol" }, s.symbol), h("div", { class: "stock-name" }, s.name)),
-    spark(s.spark), last, day,
+    trend, last, day,
     s.sector, h("span", { class: "muted" }, `${s.trend}${s.rsi ? " · RSI " + s.rsi : ""}`),
     h("div", { class: "btns" }, tradeSlider(s),
       h("button", { class: "glass-btn secondary small", onclick: () => go("market", { symbol: s.symbol }) }, "Chart"))]; }));
@@ -193,6 +240,8 @@ function replayControls(box, anchor, cells, idxCells) {
         if (!c) continue;
         const was = c.last.textContent;
         c.last.textContent = inr(q.ltp); c.day.textContent = signed(q.changePct); c.day.className = pctCls(q.changePct);
+        // The right-hand portion shows the session as it unfolds beside the monthly history.
+        updateReplaySpark(c, q.ltp, r.step, r.steps);
         if (was !== c.last.textContent) { c.last.classList.remove("flash"); void c.last.offsetWidth; c.last.classList.add("flash"); }
       }
       for (const i of r.indices) {

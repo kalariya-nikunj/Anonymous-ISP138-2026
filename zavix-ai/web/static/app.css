@@ -146,6 +146,12 @@ body { overflow-x: hidden; }
   filter: drop-shadow(0 0 5px rgba(0, 210, 190, 0.28));
 }
 
+.spark.spark-replaying {
+  width: 112px;
+  height: 36px;
+  overflow: visible;
+}
+
 .index-scrub-area { flex: 1; min-width: 0; }
 .index-scrub-label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 600; }
 .index-scrubber {
