@@ -209,20 +209,29 @@ function showMarketSnapshot(market, indices) {
   const idx = indices.indices.find((i) => i.symbol === "SYN50");
   if (!idx?.sparkline?.length) return;
   const box = $("benchmark");
-  const c = h("canvas", { role: "img", "aria-label": idx.name + " · synthetic intraday trend" });
+  const c = h("canvas", { role: "slider", tabindex: "0", "aria-label": idx.name + " intraday price",
+    "aria-valuemin": "0", "aria-valuemax": String(idx.sparkline.length - 1), "aria-valuenow": "0" });
   c.width = 720;
-  c.height = 168;
+  c.height = 220;
   const ctx = c.getContext("2d");
   if (!ctx) return;
   const low = Math.min(...idx.sparkline), high = Math.max(...idx.sparkline);
-  const color = idx.changePct >= 0 ? "#61e9b0" : "#ff8078";
-  const fill = ctx.createLinearGradient(0, 0, 0, 168);
-  fill.addColorStop(0, color + "66");
-  fill.addColorStop(1, color + "00");
+  const color = idx.changePct >= 0 ? "#2dd4a0" : "#ff8078";
+  const fill = ctx.createLinearGradient(0, 20, 0, c.height);
+  fill.addColorStop(0, color + "70");
+  fill.addColorStop(1, color + "08");
   const points = idx.sparkline.map((v, i) => [
-    i * 704 / Math.max(idx.sparkline.length - 1, 1),
-    146 - (v - low) / (high - low || 1) * 130
+    6 + i * 708 / Math.max(idx.sparkline.length - 1, 1),
+    194 - (v - low) / (high - low || 1) * 148
   ]);
+  const tip = h("div", { class: "index-scrub-tip", "aria-hidden": "true", hidden: true });
+  const plot = h("div", { class: "index-scrubber" }, c, tip);
+  let selected = null, drawing = true, dragging = null;
+  function readout(i) {
+    const minutes = 9 * 60 + 15 + i * 15;
+    const time = String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+    return idx.sparkline[i].toLocaleString("en-IN", { maximumFractionDigits: 2 }) + " · " + time + " IST";
+  }
   function paint(progress) {
     ctx.clearRect(0, 0, c.width, c.height);
     const end = progress * (points.length - 1);
@@ -248,23 +257,86 @@ function showMarketSnapshot(market, indices) {
     ctx.closePath();
     ctx.fillStyle = fill;
     ctx.fill();
+    if (selected !== null) {
+      const [sx, sy] = points[selected];
+      ctx.beginPath();
+      ctx.setLineDash([5, 5]);
+      ctx.strokeStyle = "#93c5dc";
+      ctx.lineWidth = 1.5;
+      ctx.moveTo(sx, 0);
+      ctx.lineTo(sx, c.height);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(sx, sy, 7, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
   }
+  function selectPoint(i) {
+    selected = Math.max(0, Math.min(points.length - 1, i));
+    drawing = false;
+    c.setAttribute("aria-valuenow", String(selected));
+    c.setAttribute("aria-valuetext", readout(selected));
+    tip.textContent = readout(selected);
+    tip.hidden = false;
+    const x = points[selected][0] / c.width * c.clientWidth;
+    tip.style.left = Math.max(5, Math.min(c.clientWidth - tip.offsetWidth - 5, x - tip.offsetWidth / 2)) + "px";
+    paint(1);
+  }
+  function selectAt(event) {
+    const rect = c.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width * c.width;
+    selectPoint(Math.round((x - 6) / 708 * (points.length - 1)));
+  }
+  function clearPoint() {
+    selected = null;
+    tip.hidden = true;
+    if (!drawing) paint(1);
+  }
+  c.addEventListener("pointerdown", e => {
+    if (e.button !== 0) return;
+    dragging = e.pointerId;
+    c.setPointerCapture(e.pointerId);
+    selectAt(e);
+  });
+  c.addEventListener("pointermove", e => {
+    if (e.pointerType === "mouse" || e.pointerId === dragging) selectAt(e);
+  });
+  c.addEventListener("pointerup", e => { if (e.pointerId === dragging) dragging = null; });
+  c.addEventListener("pointercancel", () => { dragging = null; clearPoint(); });
+  c.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && dragging === null) clearPoint(); });
+  c.addEventListener("lostpointercapture", () => { dragging = null; });
+  c.addEventListener("keydown", e => {
+    const keys = { ArrowLeft: (selected ?? points.length - 1) - 1, ArrowRight: (selected ?? -1) + 1,
+      Home: 0, End: points.length - 1 };
+    if (e.key in keys) { e.preventDefault(); selectPoint(keys[e.key]); }
+    else if (e.key === "Escape") clearPoint();
+  });
+  c.addEventListener("blur", clearPoint);
+  c.setAttribute("aria-valuetext", readout(0));
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    drawing = false;
     paint(1);
   } else {
     let started;
     const frame = time => {
-      if (!c.isConnected) return;
+      if (!c.isConnected || !drawing) return;
       if (started === undefined) started = time;
       const t = Math.min((time - started) / 1800, 1);
       paint(1 - Math.pow(1 - t, 3));
       if (t < 1) requestAnimationFrame(frame);
+      else drawing = false;
     };
     requestAnimationFrame(frame);
   }
   box.replaceChildren(h("div", { class: "card-top" }, h("h3", {}, idx.name), h("small", {}, "1D")),
     h("div", { class: "index-plot" }, h("div", {}, h("strong", {}, idx.value.toLocaleString("en-IN", { minimumFractionDigits: 2 })),
-      h("b", { class: pctCls(idx.changePct) }, signed(idx.changePct), " day change")), c),
+      h("b", { class: pctCls(idx.changePct) }, signed(idx.changePct), " day change")),
+      h("div", { class: "index-scrub-area" }, h("span", { class: "index-scrub-label" }, "Hover / Drag to Scrub"), plot)),
     h("div", { class: "holdings-foot" }, h("span", {}, "Day low ", h("strong", {}, idx.dayLow.toLocaleString("en-IN"))),
       h("span", {}, "Day high ", h("strong", {}, idx.dayHigh.toLocaleString("en-IN")))));
   box.hidden = false;
