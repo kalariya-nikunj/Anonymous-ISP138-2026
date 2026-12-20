@@ -582,14 +582,66 @@ function drawChart(c) {
     el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "grid" });
     el("text", { x: W - R + 6, y: y(v) + 3, class: "axis-label" }, "₹" + v.toFixed(2));
   }
+  for (let k = 0; k <= 6; k++) {
+    const gx = L + ((W - L - R) * k) / 6;
+    el("line", { x1: gx, x2: gx, y1: T, y2: H - B, class: "grid vertical-grid" });
+  }
   bars.forEach((b, i) => {
     const up = b.c >= b.o;
-    el("line", { x1: x(i), x2: x(i), y1: y(b.h), y2: y(b.l), class: up ? "wick-up" : "wick-down" });
+    const wick = el("line", { x1: x(i), x2: x(i), y1: y(b.h), y2: y(b.l), class: up ? "wick-up" : "wick-down" });
     const top = y(Math.max(b.o, b.c)), height = Math.max(1, Math.abs(y(b.o) - y(b.c)));
-    el("rect", { x: x(i) - step * 0.35, y: top, width: Math.max(1, step * 0.7), height, class: up ? "candle-up" : "candle-down" });
+    const candle = el("rect", { x: x(i) - step * 0.35, y: top, width: Math.max(1, step * 0.7), height, class: up ? "candle-up" : "candle-down" });
+    const delay = Math.min(i * 24, 1500) + "ms";
+    wick.style.animationDelay = delay;
+    candle.style.animationDelay = delay;
   });
   const pts = c.sma50.map((v, i) => (v === null ? null : `${x(i).toFixed(1)},${y(+v).toFixed(1)}`)).filter(Boolean);
   if (pts.length > 1) el("polyline", { points: pts.join(" "), class: "sma" });
+  const tip = el("g", { class: "chart-point-tip", visibility: "hidden", "pointer-events": "none" });
+  const tipBg = document.createElementNS(NS, "rect");
+  tipBg.setAttribute("width", "148"); tipBg.setAttribute("height", "27"); tipBg.setAttribute("rx", "6"); tipBg.setAttribute("class", "chart-tip-bg");
+  const tipText = document.createElementNS(NS, "text");
+  tipText.setAttribute("x", "8"); tipText.setAttribute("y", "18"); tipText.setAttribute("class", "chart-tip-text");
+  tip.append(tipBg, tipText); svg.append(tip);
+  const crosshair = document.createElementNS(NS, "g");
+  crosshair.setAttribute("class", "chart-crosshair");
+  crosshair.setAttribute("visibility", "hidden");
+  const crossV = document.createElementNS(NS, "line");
+  const crossH = document.createElementNS(NS, "line");
+  crossV.setAttribute("y1", String(T)); crossV.setAttribute("y2", String(H - B));
+  crossH.setAttribute("x1", String(L)); crossH.setAttribute("x2", String(W - R));
+  crossV.setAttribute("class", "crosshair-line");
+  crossH.setAttribute("class", "crosshair-line");
+  crosshair.append(crossV, crossH);
+  svg.append(crosshair);
+  const showCrosshair = event => {
+    const point = svg.createSVGPoint();
+    point.x = event.clientX; point.y = event.clientY;
+    const local = point.matrixTransform(svg.getScreenCTM().inverse());
+    if (local.x < L || local.x > W - R || local.y < T || local.y > H - B) return;
+    crossV.setAttribute("x1", String(local.x)); crossV.setAttribute("x2", String(local.x));
+    crossH.setAttribute("y1", String(local.y)); crossH.setAttribute("y2", String(local.y));
+    crosshair.setAttribute("visibility", "visible");
+  };
+  svg.addEventListener("pointermove", showCrosshair);
+  svg.addEventListener("pointerleave", () => crosshair.setAttribute("visibility", "hidden"));
+  bars.forEach((bar, i) => {
+    const hit = document.createElementNS(NS, "rect");
+    hit.setAttribute("x", String(x(i) - step / 2)); hit.setAttribute("y", String(T));
+    hit.setAttribute("width", String(Math.max(step, 2))); hit.setAttribute("height", String(H - T - B));
+    hit.setAttribute("fill", "transparent"); hit.setAttribute("tabindex", "0");
+    hit.setAttribute("aria-label", `${bar.d}, close ₹${bar.c.toFixed(2)}`);
+    const show = event => {
+      if (event && event.type.startsWith("pointer")) showCrosshair(event);
+      tip.setAttribute("transform", `translate(${Math.min(W - 154, Math.max(0, x(i) - 74))} ${Math.max(T, y(bar.c) - 34)})`);
+      tipText.textContent = `₹${bar.c.toFixed(2)}`;
+      tip.setAttribute("visibility", "visible");
+    };
+    hit.addEventListener("pointerenter", show); hit.addEventListener("focus", show);
+    hit.addEventListener("pointerleave", () => tip.setAttribute("visibility", "hidden"));
+    hit.addEventListener("blur", () => tip.setAttribute("visibility", "hidden"));
+    hit.addEventListener("click", show); svg.append(hit);
+  });
   c.gaps.forEach((g) => {
     const i = bars.findIndex((b) => b.d === g.date);
     if (i >= 0) el("line", { x1: x(i), x2: x(i), y1: T, y2: H - B, class: "gap-line" });
