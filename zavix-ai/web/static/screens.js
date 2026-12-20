@@ -28,6 +28,45 @@ async function practiceBook() {
 }
 
 /* ---------- trade from any stock row (virtual order, checked then confirmed) ---------- */
+function tradeSlider(stock) {
+  const thumb = h("span", { class: "trade-thumb", "aria-hidden": "true" }, "→");
+  const slider = h("button", { type: "button", class: "trade-slider",
+    "aria-label": "Take action on " + stock.symbol,
+    title: "Slide right, or press Enter or Space to open the order form" },
+    h("span", { class: "trade-label" }, "Slide to Take Action →"), thumb);
+  let pointer = null, start = 0, travel = 0;
+  function reset() {
+    pointer = null;
+    slider.classList.remove("dragging");
+    slider.style.removeProperty("--slide-x");
+  }
+  slider.addEventListener("pointerdown", event => {
+    if (pointer !== null || event.button !== 0 || event.target !== thumb) return;
+    travel = slider.clientWidth - thumb.offsetWidth - 8;
+    if (travel <= 0) return;
+    start = event.clientX;
+    pointer = event.pointerId;
+    slider.setPointerCapture(pointer);
+    slider.classList.add("dragging");
+  });
+  slider.addEventListener("pointermove", event => {
+    if (event.pointerId !== pointer) return;
+    slider.style.setProperty("--slide-x", Math.max(0, Math.min(travel, event.clientX - start)) + "px");
+  });
+  slider.addEventListener("pointerup", event => {
+    if (event.pointerId !== pointer) return;
+    const complete = event.clientX - start >= travel * 0.95;
+    reset();
+    if (complete) tradeModal(stock);
+  });
+  slider.addEventListener("lostpointercapture", reset);
+  slider.addEventListener("pointercancel", reset);
+  slider.addEventListener("click", event => {
+    if (event.detail === 0) tradeModal(stock);
+  });
+  return slider;
+}
+
 async function tradeModal(stock) {
   const book = await practiceBook();
   if (!book) { toast("Create a practice book on the Trade page first"); return; }
@@ -82,7 +121,7 @@ async function stocksTab(ws) {
     h("div", {}, h("div", { class: "stock-symbol" }, s.symbol), h("div", { class: "stock-name" }, s.name)),
     spark(s.spark), last, day,
     s.sector, h("span", { class: "muted" }, `${s.trend}${s.rsi ? " · RSI " + s.rsi : ""}`),
-    h("div", { class: "btns" }, h("button", { class: "glass-btn small", onclick: () => tradeModal(s) }, "Take Action"),
+    h("div", { class: "btns" }, tradeSlider(s),
       h("button", { class: "glass-btn secondary small", onclick: () => go("market", { symbol: s.symbol }) }, "Chart"))]; }));
   ws.append(tbl);
   const b = m.metadata.benchmark;
@@ -163,7 +202,7 @@ async function etfsTab(ws) {
     h("div", {}, h("div", { class: "stock-symbol" }, e.symbol), h("div", { class: "stock-name" }, `${e.name} · ${e.category}`)),
     spark(e.sparkline1M), inr(e.ltp), h("span", { class: pctCls(e.changePct) }, signed(e.changePct)), h("span", { class: pctCls(e.return1YPct) }, signed(e.return1YPct)),
     e.tracks, e.trackingErrorPct != null ? e.trackingErrorPct + "%" : "-", e.expenseRatioPct + "%", h("span", { class: "muted" }, `${e.trend}${e.rsi ? " · RSI " + e.rsi : ""}`),
-    h("button", { class: "glass-btn small", onclick: () => tradeModal({ symbol: e.symbol, name: e.name, instrument_id: e.instrument_id, price: { ltp: e.ltp } }) }, "Take Action")])));
+    tradeSlider({ symbol: e.symbol, name: e.name, instrument_id: e.instrument_id, price: { ltp: e.ltp } })])));
   ws.append(h("p", { class: "muted small" }, d.label));
 }
 
@@ -299,7 +338,7 @@ async function marketScreen(ws) {
   ws.append(chips(["1D", "1W", "1M", "1Y", "5Y"], rng, (r) => { state.range = r; render(); }));
   const series = d.charts[rng].map((c) => ({ d: c.time, o: c.open, h: c.high, l: c.low, c: c.close }));
   ws.append(h("div", { class: "liquid-subcard chart-box" }, drawChart({ name: d.name, last_date: d.charts[rng].at(-1).time, bars: series, sma50: series.map(() => null), gaps: [] })));
-  ws.append(h("div", { class: "btns" }, h("button", { class: "glass-btn", onclick: () => tradeModal(d) }, "Take Action")));
+  ws.append(h("div", { class: "btns" }, tradeSlider(d)));
   const t = d.agent_notes.technical, fu = d.agent_notes.fundamentals;
   ws.append(h("div", { class: "card-grid" },
     t ? card(h("h3", {}, "Agent 06 · Technical"), list([`Trend: ${t.trend}`, `Weekly: ${t.weekly}`, `RSI ${t.rsi} · ATR ₹${t.atr} · volatility ${t.volatility}`,
