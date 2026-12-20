@@ -45,6 +45,8 @@ async function post(path, body) {
   if (path.startsWith("/api/paper/")) {
     state.book = data.book || body.book_id || state.book;
     await refreshDashboardMetrics();
+  } else if (path.startsWith("/api/funds/") || path.startsWith("/api/ipo/")) {
+    await refreshDashboardMetrics();
   }
   return data;
 }

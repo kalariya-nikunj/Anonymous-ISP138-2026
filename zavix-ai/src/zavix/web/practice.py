@@ -160,7 +160,7 @@ def _nav_on(f: dict, day: str) -> dict:
     return hist[-1] if hist else f["nav_history"][0]
 
 
-def _sip_value(f: dict, plan, upto: str) -> dict:
+def _sip_numbers(f: dict, plan, upto: str) -> tuple[int, Decimal, int, int]:
     """A monthly SIP replayed over the synthetic NAV history: one instalment on the first NAV day of each month."""
     end = plan["stopped_day"] or upto
     units, paid, months, seen = Decimal(0), 0, 0, set()
@@ -173,8 +173,47 @@ def _sip_value(f: dict, plan, upto: str) -> dict:
         months += 1
     nav = Decimal(str(_nav_on(f, upto)["nav"]))
     value = int((units * nav * 100).quantize(Decimal(1), ROUND_HALF_UP))
+    return months, units, paid, value
+
+
+def _sip_value(f: dict, plan, upto: str) -> dict:
+    months, units, paid, value = _sip_numbers(f, plan, upto)
     return {"instalments": months, "invested": format_inr(paid), "units": str(units), "value": format_inr(value),
             "gain": ("+" if value >= paid else "") + format_inr(value - paid)}
+
+
+def dashboard_positions(api, conn) -> list[tuple[str, str | None, int, int]]:
+    """Wallet fund positions as (id, sector, market value, remaining cost) in paise."""
+    if api.lab is None:
+        return []
+    navs = _navs(api)
+    day = _clock(api.workspace)
+    positions = {}
+    for txn in conn.execute("SELECT * FROM fund_txns ORDER BY txn_id"):
+        units, cost = positions.get(txn["fund_id"], (Decimal(0), 0))
+        if txn["kind"] == "invest":
+            units += Decimal(txn["units"])
+            cost += txn["amount_paise"]
+        else:
+            units -= Decimal(txn["units"])
+            cost = 0 if units <= 0 else cost
+        positions[txn["fund_id"]] = units, cost
+    result = []
+    for fid, (units, cost) in positions.items():
+        if units <= 0 or fid not in navs:
+            continue
+        nav = _nav_on(navs[fid], day)
+        value = int((units * Decimal(str(nav["nav"])) * 100).quantize(Decimal(1), ROUND_HALF_UP))
+        result.append((fid, None, value, cost))
+    for plan in conn.execute("SELECT * FROM sip_plans"):
+        if plan["fund_id"] not in navs:
+            continue
+        _, units, paid, value = _sip_numbers(navs[plan["fund_id"]], plan, day)
+        if units:
+            result.append((f"SIP-{plan['sip_id']}", None, value, paid))
+    for row in conn.execute("SELECT app_id, amount_paise FROM ipo_apps WHERE status LIKE 'applied%'"):
+        result.append((f"IPO-{row['app_id']}", None, row["amount_paise"], row["amount_paise"]))
+    return result
 
 
 def funds(api) -> dict:
@@ -584,10 +623,11 @@ def calc(query) -> tuple[int, dict]:
         amount, rate, years = Decimal(one("amount", "0")), Decimal(one("rate", "0")), int(one("years", "0"))
     except (ValueError, ArithmeticError):
         return 400, {"error": "enter numbers"}
-    if kind not in ("sip", "lumpsum") or amount <= 0 or not 1 <= years <= 40 or not Decimal(-20) <= rate <= Decimal(40):
+    periods = {"sip": 12, "quarterly": 4, "half_yearly": 2, "yearly": 1}
+    if kind not in (*periods, "lumpsum") or amount <= 0 or not 1 <= years <= 40 or not Decimal(-20) <= rate <= Decimal(40):
         return 400, {"error": "amount above zero, 1-40 years, assumed rate between -20% and 40%"}
-    if kind == "sip":
-        n, r = years * 12, rate / 100 / 12
+    if kind in periods:
+        n, r = years * periods[kind], rate / 100 / periods[kind]
         invested = amount * n
         fv = invested if r == 0 else amount * (((1 + r) ** n - 1) / r) * (1 + r)
     else:

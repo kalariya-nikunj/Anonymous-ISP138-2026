@@ -90,15 +90,30 @@ async function tradeModal(stock) {
   const body = () => ({ book_id: book, request_key: key, instrument_id: stock.instrument_id, side: side.value, type: type.value,
     qty: qty.value, limit_rupees: type.value === "limit" ? price.value : "", trigger_rupees: type.value === "stop" ? price.value : "", validity: "gtc" });
   const go = h("button", { class: "glass-btn" }, "Check order…");
-  go.addEventListener("click", async () => {
+  const checkOrder = async () => {
+    go.disabled = true;
     try {
-      const pv = await post("/api/paper/orders/preview", body());
+      const order = body();
+      const pv = await post("/api/paper/orders/preview", order);
       if (!pv.ok) { out.textContent = pv.message; return; }
       out.textContent = pv.message;
       go.textContent = "Place virtual order";
-      go.onclick = async () => { try { toast((await post("/api/paper/orders", body())).message); $("modal").classList.remove("open"); render(); } catch (e) { toast(e.message); } };
+      go.onclick = async () => {
+        go.disabled = true;
+        try { toast((await post("/api/paper/orders", order)).message); $("modal").classList.remove("open"); render(); }
+        catch (e) { toast(e.message); go.disabled = false; }
+      };
     } catch (e) { toast(e.message); }
-  });
+    finally { go.disabled = false; }
+  };
+  go.onclick = checkOrder;
+  [side, type, qty, price].forEach(field => field.addEventListener("input", () => {
+    if (go.textContent === "Place virtual order") {
+      go.textContent = "Check order…";
+      out.textContent = "Check the updated order before placing it.";
+      go.onclick = checkOrder;
+    }
+  }));
   openModal(`${stock.symbol} · ${stock.name}`, h("div", {}, SYN(), h("div", { class: "form-grid" }, field("Side", side), field("Type", type),
     field("Quantity", qty), field("Price (limit / stop)", price)), cost, out, h("div", { class: "btns" }, go)));
 }
@@ -221,7 +236,8 @@ async function calendarTab(ws) {
 
 /* ---------- SIP / lump-sum calculator (Mutual Funds tab) ---------- */
 function calcCard(ws) {
-  const kind = select([["sip", "Monthly SIP"], ["lumpsum", "Lump sum"]], "sip");
+  const kind = select([["sip", "Monthly SIP"], ["quarterly", "Quarterly SIP"], ["half_yearly", "Half-Yearly SIP"],
+    ["yearly", "Yearly SIP"], ["lumpsum", "Lump sum"]], "sip");
   const amount = input({ inputmode: "decimal", value: "10000" }), rate = input({ inputmode: "decimal", value: "12" }), years = input({ inputmode: "numeric", value: "10" });
   const out = h("div", {});
   const run = async () => {

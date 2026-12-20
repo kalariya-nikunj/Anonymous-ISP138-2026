@@ -210,8 +210,11 @@ class Workspace:
 
     def dashboard_metrics(self, book, profile):
         from zavix.agents.portfolio_risk.inputs import load_profiles
+        from . import practice
 
         market = self.market()
+        if self.api and self.api.lab:
+            practice._seed_ipo_apps(self.api)
         with self._conn_ro() as conn:
             conn.execute("BEGIN")
             row = conn.execute(
@@ -227,6 +230,7 @@ class Workspace:
                 "WHERE l.book_id=? AND l.epoch=? AND l.qty_open>0 GROUP BY l.instrument_id, i.sector",
                 (row["book_id"], row["epoch"])
             ).fetchall()
+            wallet_positions = practice.dashboard_positions(self.api, conn) if self.api else []
         profile = profile or load_profiles()["balanced"]
         values = []
         sectors = {}
@@ -240,16 +244,21 @@ class Workspace:
             pnl += value - lot["cost"]
             sector = lot["sector"]
             sectors[sector] = sectors.get(sector, 0) + value
+        for _, sector, value, cost in wallet_positions:
+            values.append(value)
+            pnl += value - cost
+            sectors[sector] = sectors.get(sector, 0) + value
         total = sum(values)
         warnings = sum(v * 100 > total * profile.max_single_holding_pct for v in values)
         for sector, value in sectors.items():
             limit = profile.max_sector_pct if sector else profile.max_unknown_pct
             warnings += value * 100 > total * limit
-        coverage = f"{len(values)} of {len(lots)}"
+        coverage = f"{len(values)} of {len(lots) + len(wallet_positions)}"
         return {"book": row["name"], "value": format_inr(total), "priced": coverage,
                 "pnl": ("+" if pnl > 0 else "") + format_inr(pnl), "pnl_count": coverage,
                 "pnl_cls": "up" if pnl > 0 else "down" if pnl < 0 else "neutral",
-                "warnings": warnings, "profile": profile.name, "price_mode": market.mode}
+                "warnings": warnings, "profile": profile.name,
+                "price_mode": market.mode + (" · includes funds, SIPs and blocked IPO amounts where present" if wallet_positions else "")}
 
     def books(self) -> dict:
         with closing(self._conn()) as conn:

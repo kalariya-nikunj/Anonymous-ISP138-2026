@@ -204,6 +204,8 @@ def test_page_has_no_inline_scripts_or_handlers_and_no_outside_resources():
     ]
     for f in STATIC_FILES:
         text = (STATIC / f).read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", "")  # an SVG name, not a download
+        # The local login handoff compares this origin without fetching a resource.
+        text = text.replace('location.origin === "http://127.0.0.1:8765"', 'location.origin === "local"')
         assert "http://" not in text and "cdn" not in text.lower() and "googleapis" not in text
 
 
