@@ -22,7 +22,8 @@ function spark(values) {
 
 async function practiceBook() {
   const meta = await api("/api/books");
-  const b = meta.books.find((x) => x.kind !== "manual" && x.replay_date);
+  const books = meta.books.filter((x) => x.kind !== "manual" && x.replay_date);
+  const b = books.find((x) => x.book === state.book) || books[0];
   return b ? b.book : null;
 }
 
@@ -66,6 +67,24 @@ async function tradeModal(stock) {
 /* ---------- Dashboard: Stocks & Markets ---------- */
 async function stocksTab(ws) {
   const m = await api("/api/market");
+  const f = state.stockFilter || "All Stocks";
+  ws.append(chips(["All Stocks", "Top Gainers", "Top Losers"], f, (x) => { state.stockFilter = x; render(); }));
+  const replayBox = h("div", { class: "liquid-subcard replay" });
+  ws.append(replayBox);
+  let rows = [...m.stocks];
+  if (f === "Top Gainers") rows = rows.filter((s) => s.price.changePct > 0).sort((a, b) => b.price.changePct - a.price.changePct).slice(0, 10);
+  if (f === "Top Losers") rows = rows.filter((s) => s.price.changePct < 0).sort((a, b) => a.price.changePct - b.price.changePct).slice(0, 10);
+  const cells = {};
+  const tbl = table(["Company", "Trend (1M)", "Last", "Day", "Sector", "Agent 06", "Action"], rows.map((s) => {
+    const last = h("span", { class: "num" }, inr(s.price.ltp)), day = h("span", { class: pctCls(s.price.changePct) }, signed(s.price.changePct));
+    cells[s.symbol] = { last, day };
+    return [
+    h("div", {}, h("div", { class: "stock-symbol" }, s.symbol), h("div", { class: "stock-name" }, s.name)),
+    spark(s.spark), last, day,
+    s.sector, h("span", { class: "muted" }, `${s.trend}${s.rsi ? " · RSI " + s.rsi : ""}`),
+    h("div", { class: "btns" }, h("button", { class: "glass-btn small", onclick: () => tradeModal(s) }, "Take Action"),
+      h("button", { class: "glass-btn secondary small", onclick: () => go("market", { symbol: s.symbol }) }, "Chart"))]; }));
+  ws.append(tbl);
   const b = m.metadata.benchmark;
   ws.append(head("Stocks & Markets", m.metadata.label));
   ws.append(summary([[b.name, b.value.toLocaleString("en-IN")], ["Day", signed(b.changePct), pctCls(b.changePct)],
@@ -89,24 +108,6 @@ async function stocksTab(ws) {
       table(["Date", "Foreign (₹ cr)", "Domestic (₹ cr)"], fl.dailyTrend.map((d) => [d.date, h("span", { class: pctCls(d.fiiNetCr) }, String(d.fiiNetCr)),
         h("span", { class: pctCls(d.diiNetCr) }, String(d.diiNetCr))])))));
   ws.append(h("p", { class: "muted small" }, ix.metadata.note));
-  const f = state.stockFilter || "All Stocks";
-  ws.append(chips(["All Stocks", "Top Gainers", "Top Losers"], f, (x) => { state.stockFilter = x; render(); }));
-  const replayBox = h("div", { class: "liquid-subcard replay" });
-  ws.append(replayBox);
-  let rows = [...m.stocks];
-  if (f === "Top Gainers") rows = rows.filter((s) => s.price.changePct > 0).sort((a, b) => b.price.changePct - a.price.changePct).slice(0, 10);
-  if (f === "Top Losers") rows = rows.filter((s) => s.price.changePct < 0).sort((a, b) => a.price.changePct - b.price.changePct).slice(0, 10);
-  const cells = {};
-  const tbl = table(["Company", "Trend (1M)", "Last", "Day", "Sector", "Agent 06", "Action"], rows.map((s) => {
-    const last = h("span", { class: "num" }, inr(s.price.ltp)), day = h("span", { class: pctCls(s.price.changePct) }, signed(s.price.changePct));
-    cells[s.symbol] = { last, day };
-    return [
-    h("div", {}, h("div", { class: "stock-symbol" }, s.symbol), h("div", { class: "stock-name" }, s.name)),
-    spark(s.spark), last, day,
-    s.sector, h("span", { class: "muted" }, `${s.trend}${s.rsi ? " · RSI " + s.rsi : ""}`),
-    h("div", { class: "btns" }, h("button", { class: "glass-btn small", onclick: () => tradeModal(s) }, "Take Action"),
-      h("button", { class: "glass-btn secondary small", onclick: () => go("market", { symbol: s.symbol }) }, "Chart"))]; }));
-  ws.append(tbl);
   replayControls(replayBox, tbl, cells, idxCells);
   ws.append(head("Sector heatmap", "Market-cap weighted day change of each sector (synthetic)."));
   const grid = h("div", { class: "heat" }, m.heatmap.map((x) => {

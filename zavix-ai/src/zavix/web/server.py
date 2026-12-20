@@ -92,7 +92,7 @@ class Api:
         routes = {
             "/api/health": lambda: {"ok": True, "version": WEB_VERSION, "can_write": self.workspace is not None},
             "/api/session": lambda: {"token": self.token, "can_write": self.workspace is not None},
-            "/api/overview": lambda: vm.overview(b, self.config),
+
             "/api/briefing": lambda: vm.briefing(b),
             "/api/portfolio": lambda: vm.portfolio(b),
             "/api/companies": lambda: {"items": vm.claims(b, "A05:", "A05F:"), "has_data": b.fundamentals is not None},
@@ -102,6 +102,13 @@ class Api:
             "/api/search": lambda: {"items": vm.search_index(b)},
             "/api/paper": lambda: vm.paper(self.paper_db, b.inputs.bars),
         }
+        if path == "/api/overview":
+            overview = vm.overview(b, self.config)
+            if self.workspace and self.workspace.demo:
+                metrics = self.workspace.dashboard_metrics(one("book"), b.risk.profile if b.risk else None)
+                if metrics is not None:
+                    overview["kpis"] = metrics
+            return 200, overview
         if path in routes:
             return 200, routes[path]()
         from . import practice

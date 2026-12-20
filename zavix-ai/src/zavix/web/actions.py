@@ -208,6 +208,49 @@ class Workspace:
 
     # ---------------------------------------------------------------- reads
 
+    def dashboard_metrics(self, book, profile):
+        from zavix.agents.portfolio_risk.inputs import load_profiles
+
+        market = self.market()
+        with self._conn_ro() as conn:
+            conn.execute("BEGIN")
+            row = conn.execute(
+                "SELECT b.book_id, b.name, s.epoch, s.sim_date FROM books b "
+                "JOIN paper_settings s USING (book_id) WHERE (? = '' OR b.book_id = ?) "
+                "ORDER BY b.kind, b.book_id LIMIT 1", (book, book)
+            ).fetchone()
+            if row is None:
+                return None
+            lots = conn.execute(
+                "SELECT l.instrument_id, i.sector, SUM(l.qty_open) AS qty, SUM(l.cost_paise) AS cost "
+                "FROM paper_lots l JOIN instruments i USING (instrument_id) "
+                "WHERE l.book_id=? AND l.epoch=? AND l.qty_open>0 GROUP BY l.instrument_id, i.sector",
+                (row["book_id"], row["epoch"])
+            ).fetchall()
+        profile = profile or load_profiles()["balanced"]
+        values = []
+        sectors = {}
+        pnl = 0
+        for lot in lots:
+            bar = market.last_bar(lot["instrument_id"], row["sim_date"]) if row["sim_date"] else None
+            if bar is None:
+                continue
+            value = lot["qty"] * bar.close
+            values.append(value)
+            pnl += value - lot["cost"]
+            sector = lot["sector"]
+            sectors[sector] = sectors.get(sector, 0) + value
+        total = sum(values)
+        warnings = sum(v * 100 > total * profile.max_single_holding_pct for v in values)
+        for sector, value in sectors.items():
+            limit = profile.max_sector_pct if sector else profile.max_unknown_pct
+            warnings += value * 100 > total * limit
+        coverage = f"{len(values)} of {len(lots)}"
+        return {"book": row["name"], "value": format_inr(total), "priced": coverage,
+                "pnl": ("+" if pnl > 0 else "") + format_inr(pnl), "pnl_count": coverage,
+                "pnl_cls": "up" if pnl > 0 else "down" if pnl < 0 else "neutral",
+                "warnings": warnings, "profile": profile.name, "price_mode": market.mode}
+
     def books(self) -> dict:
         with closing(self._conn()) as conn:
             out = []

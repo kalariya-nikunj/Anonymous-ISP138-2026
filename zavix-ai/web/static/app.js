@@ -25,10 +25,11 @@ function h(tag, attrs, ...kids) {
 const workspaceFetch = window.zavixCloud?.request || window.fetch.bind(window);
 async function api(path) {
   if (state.cache[path]) return state.cache[path];
+  const cache = state.cache;
   const r = await workspaceFetch(path, { headers: { Accept: "application/json" } });
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || r.statusText);
-  if (!path.startsWith("/api/ask")) state.cache[path] = data;
+  if (!path.startsWith("/api/ask")) cache[path] = data;
   return data;
 }
 
@@ -41,6 +42,10 @@ async function post(path, body) {
   if (!r.ok) throw new Error(data.error || r.statusText);
   if (path === "/api/chat" || path.endsWith("/preview") || body.preview) return data;
   state.cache = {};  // everything may have changed
+  if (path.startsWith("/api/paper/")) {
+    state.book = data.book || body.book_id || state.book;
+    await refreshDashboardMetrics();
+  }
   return data;
 }
 
@@ -104,7 +109,7 @@ const MODE_TEXT = { LIVE: "news: live official feeds", "END OF DAY": "prices: en
   SYNTHETIC: "synthetic figures", MANUAL: "typed by hand" };
 const modesText = (modes) => modes.map((m) => MODE_TEXT[m] || m.toLowerCase()).join(" · ");
 async function loadShell() {
-  const o = await api("/api/overview");
+  const o = await api(overviewPath());
   // Write requests invalidate the API cache, but the data warning must remain visible.
   state.testData = o.test_data;
   $("contextLine").textContent = modesText(o.modes);
@@ -118,20 +123,7 @@ async function loadShell() {
   $("avatar").textContent = (name || "Z").charAt(0).toUpperCase();
   $("reviewSummary").textContent = `${o.review.released} checked · ${o.review.qualified} with warnings · ${o.review.held_back} held back`;
 
-  if (o.kpis) {
-    $("kpiValue").textContent = o.kpis.value;
-    $("kpiPnl").textContent = o.kpis.pnl;
-    $("kpiPnl").className = "kpi-value private " + o.kpis.pnl_cls;
-    $("kpiPnlNote").textContent = "on " + o.kpis.pnl_count;
-    $("kpiWarnings").textContent = String(o.kpis.warnings);
-    $("kpiWarnings").className = "kpi-value " + (o.kpis.warnings ? "down" : "up");
-    $("kpiProfile").textContent = "limits: " + o.kpis.profile;
-    $("priceMode").textContent = o.kpis.price_mode + " · " + o.kpis.priced + " priced";
-    $("bookName").textContent = o.kpis.book;
-    $("holdingCount").textContent = o.kpis.priced.split(" of ")[1];
-  } else {
-    $("priceMode").textContent = "no portfolio loaded";
-  }
+  displayDashboardMetrics(o);
 
   // moving strip: reviewed drivers and holding prices, each with its date and mode (doubled for a seamless loop)
   const group = () => h("div", { class: "ticker-group" }, o.ticker.length ? o.ticker.map((t) =>
@@ -161,6 +153,42 @@ async function loadShell() {
     const indices = await api("/api/indices").catch(() => null);
     if (indices) showMarketSnapshot(market, indices);
   }
+}
+
+function overviewPath() {
+  return state.book ? "/api/overview?book=" + encodeURIComponent(state.book) : "/api/overview";
+}
+
+async function refreshDashboardMetrics() {
+  const path = overviewPath();
+  const cache = state.cache;
+  try {
+    const overview = await api(path);
+    if (cache === state.cache && path === overviewPath()) displayDashboardMetrics(overview);
+  } catch {
+    if (cache === state.cache && path === overviewPath()) {
+      for (const id of ["kpiValue", "kpiPnl", "kpiWarnings", "holdingCount"]) $(id).textContent = "—";
+      $("priceMode").textContent = "Portfolio update unavailable";
+    }
+  }
+}
+
+function displayDashboardMetrics(o) {
+  if (o.kpis) {
+    $("kpiValue").textContent = o.kpis.value;
+    $("kpiPnl").textContent = o.kpis.pnl;
+    $("kpiPnl").className = "kpi-value private " + o.kpis.pnl_cls;
+    $("kpiPnlNote").textContent = "on " + o.kpis.pnl_count;
+    $("kpiWarnings").textContent = String(o.kpis.warnings);
+    $("kpiWarnings").className = "kpi-value " + (o.kpis.warnings ? "down" : "up");
+    $("kpiProfile").textContent = "limits: " + o.kpis.profile;
+    $("priceMode").textContent = o.kpis.price_mode + " · " + o.kpis.priced + " priced";
+    $("bookName").textContent = o.kpis.book;
+    $("holdingCount").textContent = o.kpis.priced.split(" of ")[1];
+  } else {
+    $("priceMode").textContent = "no portfolio loaded";
+  }
+
 }
 
 function showMarketSnapshot(market, indices) {
@@ -397,7 +425,7 @@ async function tradePage(ws) {
   ws.append(newBookCard(meta));
   if (!books.length) { ws.append(empty("No practice book yet - create one above.")); return; }
   if (!state.book || !books.some((b) => b.book === state.book)) state.book = books[0].book;
-  ws.append(chips(books.map((b) => b.book), state.book, (b) => { state.book = b; render(); }));
+  ws.append(chips(books.map((b) => b.book), state.book, (b) => { state.book = b; refreshDashboardMetrics(); render(); }));
   const d = await api("/api/orders?book=" + encodeURIComponent(state.book));
   const s = d.summary;
   ws.append(summary([["Book", s.book], ["Replay date", s.replay_date], ["Value (" + meta.prices_mode + ")", s.value], ["Free cash", s.cash],
