@@ -1,7 +1,7 @@
 // Loaded by the Vercel build only. Local workspaces use their own loopback session.
 window.zavixCloud = (() => {
   let client, owner;
-  const login = () => location.replace("/#/login");
+  const login = () => location.replace("/login.html#/login");
   async function start() {
     const response = await fetch("/api/config", { cache: "no-store" });
     const cfg = await response.json();
@@ -11,7 +11,7 @@ window.zavixCloud = (() => {
     if (!session) return login();
     owner = session.user.id;
     client.auth.onAuthStateChange((event, next) => {
-      if (event === "SIGNED_OUT" || next?.user.id !== owner) location.replace("/#/login");
+      if (event === "SIGNED_OUT" || next?.user.id !== owner) login();
     });
     window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
     const profile = document.getElementById("profileChip");

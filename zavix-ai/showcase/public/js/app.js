@@ -1,11 +1,17 @@
 let releaseAuthVideo;
 // Zavix AI expo showcase. Every value is inserted as text (never HTML). Demo data is SYNTHETIC.
 import { SITE } from "./site-config.js";
-import { initScene, NODES } from "./scene.js";
 
 const $ = (s) => document.querySelector(s);
 const view = $("#view");
-const scene = initScene($("#scene"));
+const authOnly = document.body.classList.contains("auth-only");
+let NODES = {};
+let scene = { setMood() {}, setState() {}, reset() {} };
+if (!authOnly && $("#scene")) {
+  const pipeline = await import("./scene.js");
+  NODES = pipeline.NODES;
+  scene = pipeline.initScene($("#scene"));
+}
 const state = { cfg: null, sb: null, session: null, recorded: null, metrics: null };
 
 function h(tag, attrs, ...kids) {
@@ -464,7 +470,7 @@ function authPage(kind) {
   if (reduceMotion.matches) video.removeAttribute("autoplay");
   const stage = h("section", { class: "auth-stage" }, video,
     h("div", { class: "auth-film-shade" }),
-    h("a", { class: "join-brand", href: "#/" }, "Zavix", h("b", {}, ".AI")),
+    h("a", { class: "join-brand", href: authOnly ? "/#/" : "#/" }, "Zavix", h("b", {}, ".AI")),
     h("div", { class: "auth-story" },
       h("span", { class: "story-kicker" }, "ZAVIX  /  MARKET INTELLIGENCE"),
       h("h2", {}, kind === "login" ? "The market moves." : "See the signal."),
@@ -517,12 +523,11 @@ function authPage(kind) {
 }
 
 // ---------------------------------------------------------------- router
-// The public entry point is authentication. The legacy expo remains available
-// only through its explicit information routes, while successful auth opens /workspace.
 const ROUTES = { "": () => authPage("login"), how, demo, trust, team, login: () => authPage("login"), signup: () => authPage("signup") };
 function route() {
   releaseAuthVideo?.();
-  const key = location.hash.replace(/^#\/?/, "").split("?")[0];
+  let key = location.hash.replace(/^#\/?/, "").split("?")[0];
+  if (authOnly && !["login", "signup"].includes(key)) key = "login";
   const fn = ROUTES[key] || home;
   document.body.classList.toggle("dim", key !== "");
   document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#/" + key));
@@ -535,6 +540,12 @@ async function start() {
   $("#footTeam").textContent = `${SITE.teamName} · ${SITE.booth}`;
   await initAuth();
   if (entering) return;
+  if (authOnly) {
+    addEventListener("hashchange", route);
+    if (!/^#\/(login|signup)$/.test(location.hash)) history.replaceState(null, "", "/login.html#/login");
+    route();
+    return;
+  }
   state.recorded = await getJSON("/data/recorded_run.json").catch(() => null);
   getJSON("/data/metrics.json").then((m) => { state.metrics = m; if (location.hash === "#/trust") trust(); }).catch(() => {});
   addEventListener("hashchange", route);
