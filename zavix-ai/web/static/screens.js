@@ -227,11 +227,72 @@ async function calendarTab(ws) {
   ws.append(head("Corporate calendar", d.metadata.note));
   const f = state.calFilter || "Mine";
   ws.append(chips(["Mine", "All", "Results", "Dividends"], f, (x) => { state.calFilter = x; render(); }));
-  const rows = d.events.filter((e) => f === "All" || (f === "Mine" && e.mine) || (f === "Results" && e.type === "Results") || (f === "Dividends" && e.type === "Dividend"));
-  ws.append(rows.length ? table(["Date", "Company", "Event", "Details"], rows.map((e) => [e.eventDate,
-    h("div", {}, h("div", { class: "stock-symbol" }, e.symbol), h("div", { class: "stock-name" }, e.companyName)),
-    h("span", { class: "status-badge " + (e.type === "Dividend" ? "status-open" : "status-upcoming") }, e.title), h("span", { class: "muted small" }, e.details)]))
-    : empty("Nothing for your holdings or watchlist - choose All."));
+  const rows = d.events.filter(e => f === "All" || (f === "Mine" && e.mine) || (f === "Results" && e.type === "Results") || (f === "Dividends" && e.type === "Dividend"));
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const parse = s => new Date(s + "T00:00:00Z");
+  const iso = date => date.toISOString().slice(0, 10);
+  const addDays = (date, n) => { const x = new Date(date); x.setUTCDate(x.getUTCDate() + n); return x; };
+  const monthStart = date => new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1));
+  const weekStart = date => addDays(date, -((date.getUTCDay() + 6) % 7));
+  const fmt = (date, opts) => date.toLocaleDateString("en-GB", { timeZone: "UTC", ...opts });
+  if (!state.calDate) state.calDate = today;
+  if (!state.calView) state.calView = "Month";
+  const panel = h("div", { class: "corporate-cal" });
+  ws.append(panel);
+  function eventButton(e) {
+    return h("button", { type: "button", class: "cal-event " + (e.type === "Dividend" ? "dividend" : "results"),
+      title: e.companyName + " · " + e.title,
+      onclick: () => openModal(e.symbol + " · " + e.type, h("div", {}, h("p", {}, e.companyName),
+        h("p", {}, e.eventDate + " · " + e.title), h("p", { class: "muted" }, e.details))) }, e.symbol);
+  }
+  function move(n) {
+    const date = parse(state.calDate);
+    if (state.calView === "Month" || state.calView === "List") {
+      state.calDate = iso(new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + n, 1)));
+    } else state.calDate = iso(addDays(date, n * (state.calView === "Week" ? 7 : 1)));
+    draw();
+  }
+  function draw() {
+    const date = parse(state.calDate), view = state.calView;
+    const control = (label, action, active = false, title = label) => h("button", {
+      type: "button", class: "cal-control" + (active ? " active" : ""), title, "aria-label": title,
+      onclick: action }, label);
+    const heading = view === "Day" ? fmt(date, { day: "numeric", month: "long", year: "numeric" })
+      : fmt(date, { month: "long", year: "numeric" });
+    const toolbar = h("div", { class: "cal-toolbar" },
+      h("div", { class: "cal-controls" }, control("‹", () => move(-1), false, "Previous"),
+        control("›", () => move(1), false, "Next"), control("Today", () => { state.calDate = today; draw(); })),
+      h("strong", { class: "cal-heading" }, heading),
+      h("div", { class: "cal-controls" }, ["Month", "Week", "Day", "List"].map(v =>
+        control(v, () => { state.calView = v; draw(); }, view === v))));
+    let body;
+    if (view === "List") {
+      const prefix = state.calDate.slice(0, 7);
+      const events = rows.filter(e => e.eventDate.startsWith(prefix)).sort((a, b) => a.eventDate.localeCompare(b.eventDate));
+      body = h("div", { class: "cal-list" }, events.length ? events.map(e =>
+        h("div", { class: "cal-list-row" }, h("span", {}, e.eventDate), eventButton(e), h("span", {}, e.title)))
+        : h("p", {}, "No events for this month and filter."));
+    } else {
+      const start = view === "Month" ? weekStart(monthStart(date)) : view === "Week" ? weekStart(date) : date;
+      const count = view === "Month" ? 42 : view === "Week" ? 7 : 1;
+      const grid = h("div", { class: "cal-grid" + (view === "Day" ? " cal-single" : "") });
+      const days = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+      const headers = view === "Day" ? [days[(date.getUTCDay() + 6) % 7]] : days;
+      headers.forEach(day => grid.append(h("div", { class: "cal-weekday" }, day)));
+      for (let i = 0; i < count; i++) {
+        const day = addDays(start, i), key = iso(day);
+        const outside = view === "Month" && day.getUTCMonth() !== date.getUTCMonth();
+        const weekend = day.getUTCDay() === 0 || day.getUTCDay() === 6;
+        const dayButton = h("button", { type: "button", class: "cal-date" + (key === today ? " today" : ""),
+          "aria-label": "Open " + key, onclick: () => { state.calDate = key; state.calView = "Day"; draw(); } }, String(day.getUTCDate()));
+        grid.append(h("div", { class: "cal-cell" + (weekend ? " weekend" : "") + (outside ? " outside" : "") },
+          dayButton, rows.filter(e => e.eventDate === key).map(eventButton)));
+      }
+      body = grid;
+    }
+    panel.replaceChildren(toolbar, body);
+  }
+  draw();
 }
 
 /* ---------- SIP / lump-sum calculator (Mutual Funds tab) ---------- */
