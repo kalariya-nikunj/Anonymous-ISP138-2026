@@ -62,10 +62,11 @@ async function initAuth() {
     state.sb.auth.onAuthStateChange((event, s) => {
       state.session = s;
       renderAccount();
-      if (s && event === "SIGNED_IN" && /^#\/(login|signup)$/.test(location.hash)) enterWorkspace();
+      if (s && event === "SIGNED_IN") enterWorkspace();
     });
     if (state.session && (returnedFromAuth || !location.hash || /^#\/(login|signup)$/.test(location.hash))) enterWorkspace();
   }
+  if (!state.session && new URLSearchParams(location.search).has("error")) location.hash = "#/login";
   renderAccount();
 }
 function renderAccount() {
@@ -380,6 +381,10 @@ function team() {
 function authPage(kind) {
   scene.setMood("dim");
   const msg = h("div", { role: "status", "aria-live": "polite" });
+  if (new URLSearchParams(location.search).has("error")) {
+    msg.replaceChildren(h("div", { class: "notice err" },
+      "Google sign-in could not finish. Please try again, or sign in with email."));
+  }
   const email = h("input", { id: "account-email", type: "email", required: true, autocomplete: "email", placeholder: "you@example.com" });
   const password = h("input", { id: "account-password", type: "password", required: true, minlength: "8",
     autocomplete: kind === "login" ? "current-password" : "new-password", placeholder: "At least 8 characters" });
