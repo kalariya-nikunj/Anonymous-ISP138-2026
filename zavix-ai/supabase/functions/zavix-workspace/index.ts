@@ -32,7 +32,7 @@ Deno.serve(async (request) => {
           !/^[a-f0-9]{64}$/.test(data.signature)) return reply(400)
       expected = input.expected
       if (expected !== null && (typeof expected !== "string" || expected.length > 48)) return reply(400)
-      payload = JSON.stringify({ version: 1, signature: data.signature, snapshot: data.snapshot })
+      payload = { version: 1, signature: data.signature, snapshot: data.snapshot }
     }
 
     const row = await db.begin(async (sql) => {
@@ -46,11 +46,11 @@ Deno.serve(async (request) => {
       }
       if (expected === null) {
         const [created] = await sql`insert into public.zavix_user_state (user_id, payload)
-          values (${id}::uuid, ${payload}::jsonb) on conflict (user_id) do nothing returning user_id`
+          values (${id}::uuid, ${sql.json(payload)}) on conflict (user_id) do nothing returning user_id`
         return created ?? null
       }
       const [saved] = await sql`update public.zavix_user_state
-        set payload = ${payload}::jsonb, updated_at = clock_timestamp()
+        set payload = ${sql.json(payload)}, updated_at = clock_timestamp()
         where user_id = ${id}::uuid and updated_at = ${expected}::timestamptz returning user_id`
       return saved ?? null
     })

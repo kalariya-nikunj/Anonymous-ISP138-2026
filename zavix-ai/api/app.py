@@ -93,6 +93,16 @@ class Store:
             return b""
         self.updated = row["updated_at"]
         data = row["payload"]
+        # Older Edge Function versions stored the JSON envelope as a JSON
+        # string scalar. Preserve those saved workspaces while accepting the
+        # object form written by the corrected function below.
+        if isinstance(data, str):
+            try:
+                data = json.loads(data)
+            except (TypeError, ValueError):
+                raise RequestError(422, "Saved workspace format is invalid. No changes were made.") from None
+        if not isinstance(data, dict) or not isinstance(data.get("snapshot"), str):
+            raise RequestError(422, "Saved workspace format is invalid. No changes were made.")
         snapshot = base64.b64decode(data["snapshot"], validate=True)
         if data["version"] != 1 or not hmac.compare_digest(data["signature"], self.signature(snapshot)):
             raise RequestError(422, "Saved workspace integrity check failed. No changes were made.")
