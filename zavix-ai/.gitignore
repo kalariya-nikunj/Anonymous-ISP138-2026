@@ -23,3 +23,5 @@ data/
 web/static/transformers.min.js
 web/static/ort-wasm-simd-threaded.asyncify.mjs
 web/static/ort-wasm-simd-threaded.asyncify.wasm
+.vercel
+.env*

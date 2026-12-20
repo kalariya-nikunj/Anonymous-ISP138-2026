@@ -14,5 +14,5 @@ export const SITE = {
   email: "",                            // TODO add a contact email (left empty on purpose until you choose one)
   repo: "https://github.com/kalariya-nikunj/Anonymous-ISP138-2026/tree/main/zavix-ai",
   slides: "",                           // TODO link to your slides or poster (PDF in the repo, Google Slides, etc.)
-  siteUrl: "",                          // set after deploying, e.g. "https://zavix-ai.vercel.app"
+  siteUrl: "https://zavix-ai.vercel.app",                          // set after deploying, e.g. "https://zavix-ai.vercel.app"
 };
