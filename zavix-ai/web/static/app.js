@@ -80,7 +80,7 @@ function toast(msg) {
 /* ---------- prototype-style building blocks ---------- */
 const head = (title, desc) => h("div", { class: "section-head" }, h("div", {}, h("h2", {}, title), desc ? h("p", {}, desc) : null));
 const segments = (items, active, fn) => h("div", { class: "segmented-tabs" },
-  items.map(([key, label]) => h("button", { class: "seg-tab" + (key === active ? " active" : ""), "aria-pressed": String(key === active), onclick: () => fn(key) }, label)));
+  items.map(([key, label]) => h("button", { class: "seg-tab" + (key === active ? " active" : ""), "aria-pressed": String(key === active), onclick: e => fn(key, e.currentTarget) }, label)));
 const chips = (items, active, fn) => h("div", { class: "chip-row" },
   items.map((x) => h("button", { class: "filter-chip" + (x === active ? " active" : ""), onclick: () => fn(x) }, x)));
 const summary = (items) => h("div", { class: "liquid-subcard summary" },
@@ -271,6 +271,7 @@ function showMarketSnapshot(market, indices) {
 }
 
 /* ---------- pages ---------- */
+let dashboardOpenOrigin = null;
 async function dashboard(ws) {
   const synthetic = state.hasMarket;
   const tabs = synthetic
@@ -279,7 +280,15 @@ async function dashboard(ws) {
        ["changes", "Market News"], ["companies", "Companies"], ["uncertain", "What's uncertain"]]
     : [["changes", "What changed"], ["companies", "Companies & Funds"], ["ipo", "IPO"], ["uncertain", "What's uncertain"]];
   if (!tabs.some(([k]) => k === state.tab)) state.tab = tabs[0][0];
-  ws.append(segments(tabs, state.tab, (t) => { state.tab = t; render(); }));
+  const tabBar = segments(tabs, state.tab, (t, button) => {
+    dashboardOpenOrigin = { tab: t, rect: button.getBoundingClientRect() };
+    state.tab = t;
+    render();
+  });
+  tabBar.classList.add("dashboard-sections");
+  const panel = h("section", { class: "dashboard-panel" });
+  ws.append(tabBar, panel);
+  ws = panel;
   if (state.tab === "stocks") return stocksTab(ws);
   if (state.tab === "funds") return fundsTab(ws);
   if (state.tab === "etfs") return etfsTab(ws);
@@ -290,6 +299,23 @@ async function dashboard(ws) {
   if (state.tab === "companies") return companiesTab(ws);
   if (state.tab === "ipo") return ipoTab(ws);
   return uncertainTab(ws);
+}
+
+function animateDashboardPanel(panel, origin) {
+  if (!panel || !origin || matchMedia("(prefers-reduced-motion: reduce)").matches || !panel.animate) return;
+  const rect = panel.getBoundingClientRect();
+  const x = Math.max(0, Math.min(rect.width, origin.left + origin.width / 2 - rect.left));
+  panel.style.transformOrigin = x + "px top";
+  panel.classList.add("dashboard-panel-opening");
+  const animation = panel.animate([
+    { opacity: 0, transform: "translateY(-12px) scale(.98, .995)" },
+    { opacity: 1, transform: "translateY(2px) scale(1.002, 1.001)", offset: .78 },
+    { opacity: 1, transform: "translateY(0) scale(1)" }
+  ], { duration: 520, easing: "cubic-bezier(.20, 1.12, .32, 1)" });
+  animation.finished.catch(() => {}).finally(() => {
+    panel.classList.remove("dashboard-panel-opening");
+    panel.style.removeProperty("transform-origin");
+  });
 }
 
 async function changesTab(ws) {
@@ -873,6 +899,11 @@ async function render(focusChart = false) {
   try { await PAGES[state.page](fresh); } catch (e) { fresh.append(empty("Could not load this page: " + e.message)); }
   if (id !== renderId) return;
   ws.replaceChildren(fresh);
+  if (state.page === "dashboard" && dashboardOpenOrigin?.tab === state.tab) {
+    const origin = dashboardOpenOrigin.rect;
+    dashboardOpenOrigin = null;
+    animateDashboardPanel(fresh.querySelector(".dashboard-panel"), origin);
+  }
   notifyView();
   if (focusChart === true) {
     const title = fresh.querySelector(".stock-detail");
