@@ -2,6 +2,14 @@
 
 From the repository root, run `.\.venv\Scripts\zavix-web --demo` and open [the local demo](http://127.0.0.1:8765/). Omit `--demo` for the local end-of-day workspace. The expo website in `showcase/` is separate.
 
+## Sign-in and deployment
+
+Run `.\scripts\start_login.ps1` in a second PowerShell window to use [local sign-in](http://127.0.0.1:8770/#/login). It uses the production site's public Supabase settings. The local confirmation callback is `http://127.0.0.1:8770/`. Successful sign-in opens `http://127.0.0.1:8765/`. This is a navigation shortcut. The original loopback server still stores its own practice data and can be opened directly on this PC.
+
+On Vercel, `scripts/build_site.py` packages both sites. The public homepage, demo, trust, team and auth pages remain available. Authenticated users enter `/workspace`. The browser uses Supabase Auth for every hosted workspace request. The Python function runs the existing synthetic Data Lab and stores only changed dataset files and the practice database in the owner's `zavix_user_state` row. The real local database is never deployed.
+
+Set `SUPABASE_URL`, `SUPABASE_ANON_KEY` (publishable key) and a server-only `ZAVIX_STATE_KEY` (32 random bytes encoded as 64 hex characters). Keep the signing key stable across deployments. Changing it without migrating signatures makes existing saved workspaces unreadable. Keep previews isolated from production data. The database needs row-level security and owner-only SELECT, INSERT and UPDATE on `public.zavix_user_state(user_id uuid primary key references auth.users(id) on delete cascade, payload jsonb not null, updated_at timestamptz not null)`. The hosted site URL and allowed callback are `https://zavix-ai.vercel.app/`.
+
 ## Animation and data
 
 - Drag a scene to rotate it. Use the arrows or six scene buttons to switch views. Pause stops the 3D scenes, including the globe and the backdrop behind dialogs. The price strip has its own pause button.

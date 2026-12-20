@@ -27,6 +27,8 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*a, directory=str(PUBLIC), **k)
 
     def end_headers(self):
+        if not self.path.startswith("/api/"):
+            self.send_header("Cache-Control", "no-cache")
         self.send_header("Content-Security-Policy", CSP)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")

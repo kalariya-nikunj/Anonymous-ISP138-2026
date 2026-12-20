@@ -1,6 +1,5 @@
 references/
-.env
-.env.*
+.env*
 !.env.example
 .venv/
 node_modules/
@@ -10,6 +9,11 @@ __pycache__/
 dist/
 private/
 data/
+!showcase/public/data/
+showcase/public/data/*
+!showcase/public/data/metrics.json
+!showcase/public/data/recorded_run.json
+.vercel/
 *.db
 *.db-*
 *.sqlite*
@@ -23,5 +27,3 @@ data/
 web/static/transformers.min.js
 web/static/ort-wasm-simd-threaded.asyncify.mjs
 web/static/ort-wasm-simd-threaded.asyncify.wasm
-.vercel
-.env*

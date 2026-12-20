@@ -1,0 +1,277 @@
+{
+ "data_label": "SYNTHETIC DATA - fictional companies and test releases, not real markets",
+ "input": {
+  "scenario": "crude_shock",
+  "profile": "balanced",
+  "lang": "en",
+  "question": "How may the news affect my holdings?",
+  "order": {
+   "instrument_id": "ZX-UPSTREAM",
+   "side": "buy",
+   "type": "market",
+   "qty": 10,
+   "limit": null
+  },
+  "approve": true,
+  "scenario_text": "Crude oil jumps 12% in a week",
+  "stock_name": "Zavix Example Upstream (fictional)"
+ },
+ "steps": [
+  {
+   "agent": "01",
+   "name": "Global Event Intelligence",
+   "title": "Collected and de-duplicated official releases",
+   "ms": 15.8,
+   "facts": {
+    "new": 5,
+    "revised": 0,
+    "gaps": 11
+   },
+   "status": "done"
+  },
+  {
+   "agent": "02",
+   "name": "India Impact",
+   "title": "Traced driver changes to Indian sectors",
+   "ms": 6.9,
+   "facts": {
+    "signals": 2,
+    "auto_read_decisions": 1,
+    "sector_effects": 13
+   },
+   "status": "done"
+  },
+  {
+   "agent": "05",
+   "name": "Company & Fund",
+   "title": "Analysed company results and fund factsheets",
+   "ms": 3.7,
+   "facts": {
+    "companies": 5,
+    "funds": 2,
+    "claims": 13
+   },
+   "status": "done"
+  },
+  {
+   "agent": "06",
+   "name": "Technical Analyst",
+   "title": "Read price charts (split-adjusted daily bars)",
+   "ms": 53.7,
+   "facts": {
+    "charted": 5,
+    "claims": 5
+   },
+   "status": "done"
+  },
+  {
+   "agent": "07",
+   "name": "IPO Analyst",
+   "title": "Read IPO offer documents",
+   "ms": 1.4,
+   "facts": {
+    "ipos": 3,
+    "claims": 15
+   },
+   "status": "done"
+  },
+  {
+   "agent": "04",
+   "name": "Evidence Reviewer",
+   "title": "Reviewed every claim against its evidence",
+   "ms": 15.6,
+   "facts": {
+    "claims": 53,
+    "release": 30,
+    "qualify": 23,
+    "withhold": 0,
+    "reject": 0,
+    "contradictions": 0
+   },
+   "status": "done"
+  },
+  {
+   "agent": "03",
+   "name": "Portfolio & Risk",
+   "title": "Valued the portfolio and checked risk limits",
+   "ms": 3.9,
+   "facts": {
+    "holdings": 4,
+    "warnings": 2,
+    "matches": 4
+   },
+   "status": "done"
+  },
+  {
+   "agent": "08",
+   "name": "Multilingual Assistant",
+   "title": "Answered the question from reviewed facts only",
+   "ms": 5.0,
+   "facts": {
+    "language": "en",
+    "refused_order": false
+   },
+   "status": "done"
+  },
+  {
+   "agent": "H",
+   "name": "Human approval",
+   "title": "Order stopped: waiting for a person to approve",
+   "ms": 20.8,
+   "facts": {
+    "order": "buy 10 ZX-UPSTREAM (market)",
+    "status": "pending_approval"
+   },
+   "status": "approved"
+  },
+  {
+   "agent": "P",
+   "name": "Paper-trading simulator",
+   "title": "Virtual order processed on the next synthetic trading day",
+   "ms": 25.4,
+   "facts": {
+    "day": "2026-09-29",
+    "filled": true,
+    "books_balance": true,
+    "price": "₹312.55",
+    "fees": "₹3.71"
+   },
+   "status": "done"
+  }
+ ],
+ "edges": [
+  [
+   "01",
+   "02"
+  ],
+  [
+   "01",
+   "04"
+  ],
+  [
+   "02",
+   "04"
+  ],
+  [
+   "05",
+   "04"
+  ],
+  [
+   "06",
+   "04"
+  ],
+  [
+   "07",
+   "04"
+  ],
+  [
+   "04",
+   "03"
+  ],
+  [
+   "05",
+   "03"
+  ],
+  [
+   "03",
+   "08"
+  ],
+  [
+   "04",
+   "08"
+  ],
+  [
+   "08",
+   "H"
+  ],
+  [
+   "H",
+   "P"
+  ]
+ ],
+ "agents": {
+  "01": "Global Event Intelligence",
+  "02": "India Impact",
+  "03": "Portfolio & Risk",
+  "04": "Evidence Reviewer",
+  "05": "Company & Fund",
+  "06": "Technical Analyst",
+  "07": "IPO Analyst",
+  "08": "Multilingual Assistant",
+  "H": "Human approval",
+  "P": "Paper-trading simulator"
+ },
+ "output": {
+  "portfolio_value": "₹93,938.84",
+  "pnl": "+₹689.24",
+  "risk_warnings": [
+   "Zavix Example Paints Ltd (FICTIONAL) is 61.48% of the book (profile 'balanced' limit 20%)",
+   "Sector 'paints' is 61.95% of the book (profile 'balanced' limit 35%)"
+  ],
+  "impact": [
+   {
+    "driver": "US Federal Reserve policy rate decision",
+    "sector": "IT services exporters",
+    "direction": "unclear",
+    "holdings": [
+     "Zavix Example Index Fund - Direct Growth (FICTIONAL) (look-through: 12.00% of the fund) (0.66%)"
+    ],
+    "watched": [
+     "Zavix Example IT Services Ltd (FICTIONAL)"
+    ]
+   },
+   {
+    "driver": "Crude oil price (Brent benchmark)",
+    "sector": "Upstream oil & gas producers",
+    "direction": "tailwind",
+    "holdings": [
+     "Zavix Example Upstream Ltd (FICTIONAL) (17.83%)",
+     "Zavix Example Index Fund - Direct Growth (FICTIONAL) (look-through: 6.00% of the fund) (0.33%)"
+    ],
+    "watched": []
+   },
+   {
+    "driver": "Crude oil price (Brent benchmark)",
+    "sector": "State-run oil marketing companies (retail fuel)",
+    "direction": "headwind",
+    "holdings": [],
+    "watched": [
+     "Zavix Example Fuel Retail Ltd (FICTIONAL)"
+    ]
+   },
+   {
+    "driver": "Crude oil price (Brent benchmark)",
+    "sector": "Paint makers",
+    "direction": "headwind",
+    "holdings": [
+     "Zavix Example Paints Ltd (FICTIONAL) (61.48%)",
+     "Zavix Example Index Fund - Direct Growth (FICTIONAL) (look-through: 8.50% of the fund) (0.47%)"
+    ],
+    "watched": []
+   }
+  ],
+  "reviewed": {
+   "released": 30,
+   "qualified": 23,
+   "held_back": 0
+  },
+  "held_back": [],
+  "answer": "> Test data (FIXTURE/SYNTHETIC) - not real events, prices or holdings.\n\n_Information as of 2026-12-18 07:00 IST._\n\n## How it may matter to your holdings (5)\n\n- US Federal Reserve policy rate → IT services exporters: unclear. Your holdings: Zavix Example Index Fund - Direct Growth (FICTIONAL) (look-through: 12.00% of the fund) (0.66%). ⚠ untested hypothesis [EV-000003/v2]\n- US Federal Reserve policy rate → IT services exporters: unclear. Watched only, no weight: Zavix Example IT Services Ltd (FICTIONAL). ⚠ untested hypothesis [EV-000003/v2]\n- Crude oil (Brent) price → Upstream oil & gas producers: tailwind (may help earnings). Your holdings: Zavix Example Upstream Ltd (FICTIONAL) (17.83%), Zavix Example Index Fund - Direct Growth (FICTIONAL) (look-through: 6.00% of the fund) (0.33%). ⚠ untested hypothesis [FIXTURE-PRICE-0001]\n- ...and 3 more - ask for the detailed view.\n_Sector names are shown in English._\n\n_Information only - not advice, no forecasts. Check the linked sources._",
+  "order": {
+   "status": "filled",
+   "day": "2026-09-29",
+   "log": [
+    "2026-09-29 order 1 FILLED 10 @ ₹312.55 (MODELLED from daily bars)"
+   ],
+   "message": "Filled 10 at ₹312.55 (modelled from daily bars)",
+   "free_cash": "₹9,96,870.79",
+   "books_balance": true
+  }
+ },
+ "timing": {
+  "setup_ms": 191.2,
+  "total_ms": 444.0,
+  "cost_inr": "0.00"
+ },
+ "recorded_at": "2026-12-19 06:43 UTC"
+}

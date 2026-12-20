@@ -65,6 +65,9 @@ button:focus-visible, a:focus-visible, .form-control:focus-visible { outline: 2p
 .nav-right { gap: 11px; }
 .icon-btn, .user-chip { border-color: #ffffff1c; background: #ffffff06; }
 .avatar { background: linear-gradient(140deg,#6aa8ff,#265bcc); }
+#profileName { max-width: 8em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#profileChip[role="button"]:focus-visible { outline: 2px solid var(--green); }
+.modal-card p, .trade-row strong, .answer { overflow-wrap: anywhere; }
 .search-pill { max-width: 315px; padding: 9px 13px; gap: 7px; box-shadow: none; background: #ffffff08; }
 .search-pill input { min-width: 0; }
 .search-results { background: #19222b; width: max(100%, 305px); }
@@ -396,6 +399,14 @@ html { scroll-padding-top: 120px; }
   .chart-svg { min-width: 540px; }
 }
 @media (max-width: 510px) {
+  .nav-right { min-width: 0; margin-left: 0; }
+  .nav-right .icon-btn, .nav-right .user-chip { flex-shrink: 0; }
+  .form-control, .card .form-control, .ask-row select, .ask-row input { max-width: 100%; min-width: 0; font-size: 16px; }
+  .ask-row { flex-wrap: wrap; }
+  .form-group, .btns, .card, .index-card, .main-grid > * { min-width: 0; }
+  .btns .glass-btn, .filter-chip, .seg-tab { white-space: normal; overflow-wrap: anywhere; }
+  .heat { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .kpi-value, .summary strong { overflow-wrap: anywhere; }
   .nav-links { flex-wrap: wrap; gap: 0; justify-content: center; padding-block: 4px; }
   .nav-link { flex: 0 0 25%; font-size: clamp(11px, 3.1vw, 13px); height: 34px; }
   .nav-link.active::after { left: 10%; right: 10%; }

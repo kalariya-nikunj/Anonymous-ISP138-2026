@@ -183,7 +183,7 @@ class Api:
         from zavix.agents.assistant import rag
         key = id(self.b)
         if self._chat is None or self._chat[0] != key:
-            self._chat = (key, rag.Index(rag.build_chunks(self.lab.path, self.b)))
+            self._chat = (key, getattr(self.lab, "assistant_index", None) or rag.Index(rag.build_chunks(self.lab.path, self.b)))
         return self._chat[1]
 
     def chat(self, body: dict) -> tuple[int, object]:

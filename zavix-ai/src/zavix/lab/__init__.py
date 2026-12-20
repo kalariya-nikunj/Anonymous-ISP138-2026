@@ -172,5 +172,14 @@ class Lab:
                                news=self.path("news")),
                 on_step=lambda a, title, sec, facts: steps.append({"agent": a, "title": title, "ms": round(sec * 1000, 1),
                                                                    "facts": facts}))
+        # Exercise the same grounded retrieval used by the interactive Assistant.
+        from zavix.agents.assistant import rag
+        from zavix.agents.assistant.cli import chat_reply
+        started = time.perf_counter()
+        self.assistant_index = rag.Index(rag.build_chunks(self.path, b))
+        result = chat_reply(self.assistant_index, b, "Top gainers today", "en")
+        steps.append({"agent": "08", "title": "Searched the reviewed market for today's top gainers",
+                      "ms": round((time.perf_counter() - started) * 1000, 1),
+                      "facts": {"sources": len(result.sources), "grounded": result.grounded, "mode": result.mode}})
         self.last_steps, self.last_run_ms = steps, round((time.perf_counter() - t) * 1000, 1)
         return b

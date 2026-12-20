@@ -42,13 +42,29 @@ const SCEN = { crude_shock: "Crude oil jumps 12% in a week", crude_fall: "Crude 
   false_rumour: "Unconfirmed rumour of an RBI rate cut", revision: "A price signal is corrected after release", quiet_day: "A quiet day - nothing changed" };
 
 // ---------------------------------------------------------------- auth (Supabase)
+const localLogin = location.protocol === "http:" && ["127.0.0.1", "localhost"].includes(location.hostname);
+const callback = localLogin ? "http://127.0.0.1:8770/" : location.origin + "/";
+const workspace = localLogin ? "http://127.0.0.1:8765/" : "/workspace";
+const returnedFromAuth = /(?:^#|&)access_token=/.test(location.hash) || new URLSearchParams(location.search).has("code");
+let entering = false;
+function enterWorkspace() {
+  if (entering) return;
+  entering = true;
+  location.replace(workspace);
+}
+
 async function initAuth() {
   try { state.cfg = await getJSON("/api/config"); } catch { state.cfg = { login_configured: false, dev_mode: false }; }
   if (state.cfg.login_configured && window.supabase) {
     state.sb = window.supabase.createClient(state.cfg.supabase_url, state.cfg.supabase_anon_key,
       { auth: { persistSession: true, autoRefreshToken: true } });
     state.session = (await state.sb.auth.getSession()).data.session;
-    state.sb.auth.onAuthStateChange((_e, s) => { state.session = s; renderAccount(); });
+    state.sb.auth.onAuthStateChange((event, s) => {
+      state.session = s;
+      renderAccount();
+      if (s && event === "SIGNED_IN" && /^#\/(login|signup)$/.test(location.hash)) enterWorkspace();
+    });
+    if (state.session && (returnedFromAuth || !location.hash || /^#\/(login|signup)$/.test(location.hash))) enterWorkspace();
   }
   renderAccount();
 }
@@ -56,7 +72,7 @@ function renderAccount() {
   const a = $("#account");
   a.replaceChildren();
   if (state.session) {
-    a.append(h("span", {}, state.session.user.email), h("button", { class: "btn ghost small", onclick: async () => {
+    a.append(h("a", { class: "btn small", href: workspace }, "Workspace"), h("button", { class: "btn ghost small", onclick: async () => {
       await state.sb.auth.signOut(); toast("Signed out"); location.hash = "#/"; } }, "Log out"));
   } else {
     a.append(h("a", { class: "btn ghost small", href: "#/login" }, "Log in"), h("a", { class: "btn small", href: "#/signup" }, "Sign up"));
@@ -389,14 +405,12 @@ function authPage(kind) {
       const result = kind === "login"
         ? await state.sb.auth.signInWithPassword({ email: email.value.trim(), password: password.value })
         : await state.sb.auth.signUp({ email: email.value.trim(), password: password.value,
-          options: { emailRedirectTo: location.origin + "/" } });
+          options: { emailRedirectTo: callback } });
       if (result.error) throw result.error;
       if (kind === "signup" && !result.data.session) {
-        msg.replaceChildren(h("div", { class: "notice ok" }, "Check your email to confirm your account, then ",
-          h("a", { href: "#/login" }, "sign in"), "."));
-      } else {
-        toast("Welcome!");
-        location.hash = "#/demo";
+        msg.replaceChildren(h("div", { class: "notice ok" }, "Open the confirmation link in your email to enter your workspace."));
+      } else if (result.data.session) {
+        enterWorkspace();
       }
     } catch (error) {
       msg.replaceChildren(h("div", { class: "notice err" }, error.message || "Something went wrong."));
@@ -414,8 +428,14 @@ function authPage(kind) {
     }
     google.disabled = true;
     try {
+      const providers = await fetch(state.cfg.supabase_url + "/auth/v1/settings", {
+        headers: { apikey: state.cfg.supabase_anon_key }, cache: "no-store",
+      });
+      if (providers.ok && (await providers.json()).external?.google === false) {
+        throw new Error("Google sign-in is unavailable. Please continue with email.");
+      }
       const { error } = await state.sb.auth.signInWithOAuth({
-        provider: "google", options: { redirectTo: location.origin + "/" },
+        provider: "google", options: { redirectTo: callback },
       });
       if (error) throw error;
     } catch (error) {
@@ -499,6 +519,7 @@ function route() {
 async function start() {
   $("#footTeam").textContent = `${SITE.teamName} · ${SITE.booth}`;
   await initAuth();
+  if (entering) return;
   state.recorded = await getJSON("/data/recorded_run.json").catch(() => null);
   getJSON("/data/metrics.json").then((m) => { state.metrics = m; if (location.hash === "#/trust") trust(); }).catch(() => {});
   addEventListener("hashchange", route);

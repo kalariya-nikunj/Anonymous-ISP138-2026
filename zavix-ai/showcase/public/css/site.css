@@ -243,3 +243,10 @@ body:has(.join-shell) :is(#scene,.grain,.topbar,.synthetic-strip,.foot){display:
 @media(max-width:760px){.join-shell{grid-template-columns:minmax(0,1fr);padding:10px;gap:2px}.auth-stage{width:100%;height:clamp(220px,48vw,340px);min-height:0;border-radius:15px;transform:none}.auth-film{object-position:50% 49%}.join-brand{top:17px;left:19px;font-size:20px}.auth-story{left:22px;bottom:53px;max-width:64%}.story-kicker{font-size:8px}.auth-story h2{font-size:clamp(31px,7vw,46px);margin:8px 0 4px}.auth-story p{font-size:11px;max-width:220px}.film-caption{right:13px;left:auto;bottom:15px;min-height:35px;padding:7px 10px;gap:8px}.film-caption span{font-size:8px}.film-caption b{display:none}.join-card{width:min(100%,490px);padding:23px 19px 28px}.join-card h1{font-size:36px;margin:13px 0 8px}.join-card>p{margin-bottom:19px}.account-footnote{margin-top:25px}}
 @media(max-width:390px){.auth-stage{height:215px}.auth-story{left:17px;bottom:48px}.join-card{padding:20px 10px 24px}.join-card h1{font-size:33px}}
 @media(prefers-reduced-motion:reduce){.join-shell *{animation:none!important;transition:none!important;scroll-behavior:auto!important}.auth-stage{transform:none!important}}
+@media(max-width:760px){
+  .join-card .auth-form input { font-size:16px; }
+  .join-card, .join-card form, .secret-field { min-width:0; }
+  .topbar .account { flex-wrap:wrap; gap:5px; }
+  .topbar .account .btn { padding:9px 11px; }
+  .join-card [role=status] { overflow-wrap:anywhere; }
+}

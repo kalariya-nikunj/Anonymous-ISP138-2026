@@ -1,7 +1,5 @@
-/* Zavix AI local site. Reads reviewed, pre-formatted data from this computer's server and shows it. Changes
-   (decision 0003: real holdings, watchlist, VIRTUAL practice orders) go through post(), which sends the page's
-   secret token; every change is confirmed on screen first. No order ever reaches a broker.
-   Safety: every value is inserted as text (never as HTML); no inline handlers; nothing is stored in the browser. */
+/* Shared workspace. The local server uses a page token and Vercel uses Supabase Auth.
+   Every order is virtual. Insert server values as text, never as HTML. */
 "use strict";
 
 const $ = (id) => document.getElementById(id);
@@ -24,9 +22,10 @@ function h(tag, attrs, ...kids) {
   return el;
 }
 
+const workspaceFetch = window.zavixCloud?.request || window.fetch.bind(window);
 async function api(path) {
   if (state.cache[path]) return state.cache[path];
-  const r = await fetch(path, { headers: { Accept: "application/json" } });
+  const r = await workspaceFetch(path, { headers: { Accept: "application/json" } });
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || r.statusText);
   if (!path.startsWith("/api/ask")) state.cache[path] = data;
@@ -35,10 +34,12 @@ async function api(path) {
 
 async function post(path, body) {
   if (!state.token) throw new Error("this site was started read-only");
-  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Zavix-Token": state.token,
+  const r = await workspaceFetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-Zavix-Token": state.token,
     Accept: "application/json" }, body: JSON.stringify(body) });
   const data = await r.json();
+  if (r.status === 409) state.cache = {};
   if (!r.ok) throw new Error(data.error || r.statusText);
+  if (path === "/api/chat" || path.endsWith("/preview") || body.preview) return data;
   state.cache = {};  // everything may have changed
   return data;
 }
@@ -113,7 +114,7 @@ async function loadShell() {
   // The badge describes the PRICES. "LIVE" in the modes only ever means news feeds were collected live.
   label.textContent = o.test_data ? "TEST DATA" : (o.modes.includes("END OF DAY") ? "END OF DAY PRICES" : "NO PRICES");
   label.parentElement.classList.toggle("test", o.test_data);
-  const name = (o.greeting.split(", ")[1] || "").trim();
+  const name = state.account || (o.greeting.split(", ")[1] || "").trim();
   $("profileName").textContent = name || "Local";
   $("avatar").textContent = (name || "Z").charAt(0).toUpperCase();
   $("reviewSummary").textContent = `${o.review.released} checked · ${o.review.qualified} with warnings · ${o.review.held_back} held back`;
@@ -313,7 +314,7 @@ async function uncertainTab(ws) {
 async function portfolioPage(ws) {
   const p = await api("/api/portfolio");
   if (!p.has_portfolio) { ws.append(head("Portfolio"), empty("No portfolio loaded. Start the site with --portfolio-db, --book and --prices.")); return; }
-  ws.append(head(p.book, `Prices: ${p.mode}. Risk profile '${p.profile}' - ${p.profile_description}. Computed from your records; nothing leaves this computer.`));
+  ws.append(head(p.book, `Prices: ${p.mode}. Risk profile '${p.profile}' - ${p.profile_description}.`));
   ws.append(table(["Holding", "Sector", "Qty", "Price (date)", "Value", "Weight", "Cost incl. fees", "P&L"], p.rows.map((r) => [
     h("div", {}, h("div", { class: "stock-symbol" }, r.name),
       r.lookthrough ? h("div", { class: "stock-qty", title: r.lookthrough }, "split by fresh factsheet (see sectors below)") : null),
@@ -346,7 +347,9 @@ function portfolioWatchlist(ws, p) {
 async function holdingsForms(ws) {
   if (!state.canWrite) return;
   const meta = await api("/api/books");
-  ws.append(head("Add a real holding", "From your contract note or Demat statement. Saved only on this computer, in your real-holdings record (never traded here)."));
+  ws.append(window.zavixCloud
+    ? head("Add a practice holding", "Use sample figures. Your changes are saved to your account and reset with the dataset.")
+    : head("Add a real holding", "From your contract note or Demat statement. Saved only on this computer, in your real-holdings record (never traded here)."));
   const f = {
     isin: input({ placeholder: "e.g. INE002A01018", maxlength: "12" }), symbol: input({ placeholder: "e.g. RELIANCE", maxlength: "30" }),
     name: input({ placeholder: "Company name", maxlength: "80" }),
@@ -360,7 +363,7 @@ async function holdingsForms(ws) {
   go.addEventListener("click", async () => {
     try {
       const pv = await post("/api/holdings", body(true));
-      confirmBox("Save this real holding?", [pv.message, pv.new_company ? "New company - it will be added with the ISIN, symbol and sector you typed." : "Company already known."],
+      confirmBox(window.zavixCloud ? "Save this practice holding?" : "Save this real holding?", [pv.message, pv.new_company ? "New company - it will be added with the ISIN, symbol and sector you typed." : "Company already known."],
         "Save", async () => { toast((await post("/api/holdings", body(false))).message); render(); });
     } catch (e) { toast(e.message); }
   });
@@ -811,7 +814,23 @@ async function showSources() {
       s.problems.length ? h("div", { class: "caveat" }, s.problems.join("; ")) : null)))));
 }
 
-function init() {
+async function init() {
+  try {
+    if (window.zavixCloud) {
+      state.account = await window.zavixCloud.start();
+      if (!state.account) return;
+    }
+    const sess = await api("/api/session");
+    state.token = sess.token;
+    state.canWrite = !!sess.can_write;
+    state.cache = sess.initial || {};
+  } catch (error) {
+    $("workspace").replaceChildren(head("Workspace unavailable", error.message),
+      h("button", { class: "glass-btn", onclick: () => location.reload() }, "Try again"),
+      window.zavixCloud ? h("a", { class: "glass-btn secondary", href: "/#/" }, "Overview") : "");
+    toast(error.message);
+    return;
+  }
   $("explore").addEventListener("click", () => {
     if (state.page === "dashboard") return go("market");
     $("mainGrid").focus({ preventScroll: true });
@@ -832,10 +851,7 @@ function init() {
   $("modalClose").addEventListener("click", () => $("modal").classList.remove("open"));
   $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").classList.remove("open"); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("modal").classList.remove("open"); });
-  fetch("/api/session", { headers: { Accept: "application/json" } }).then((r) => r.json())
-    .then((sess) => { state.token = sess.token; state.canWrite = !!sess.can_write; })
-    .then(loadShell).then(render).then(setupSearch)
-    .catch((e) => toast("Could not reach the local server: " + e.message));
+  loadShell().then(render).then(setupSearch).catch((e) => toast("Could not load workspace: " + e.message));
 }
 
 document.addEventListener("DOMContentLoaded", init);

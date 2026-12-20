@@ -1,0 +1,36 @@
+{
+ "generated_at": "2026-12-19 06:43 UTC",
+ "tests": {
+  "all": {
+   "passed": 440,
+   "failed": 0
+  },
+  "acceptance": {
+   "passed": 23,
+   "failed": 0
+  }
+ },
+ "e2e": {
+  "passed": 22,
+  "failed": 0
+ },
+ "reviewer": {
+  "correct": 15,
+  "total": 15,
+  "dangerous_caught": 5,
+  "dangerous_total": 5
+ },
+ "languages": {
+  "languages": 4,
+  "identical_figures": 4,
+  "figures_checked": 89
+ },
+ "speed": {
+  "runs": 15,
+  "median_ms": 310,
+  "p95_ms": 475,
+  "machine": "owner's laptop (Windows, Python 3.13)"
+ },
+ "cost_per_run_inr": "0.00",
+ "cost_note": "No paid APIs or AI-model calls: every agent is rule-based code. Hosting and login use free tiers."
+}
