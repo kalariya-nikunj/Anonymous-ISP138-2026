@@ -219,17 +219,49 @@ function showMarketSnapshot(market, indices) {
   const fill = ctx.createLinearGradient(0, 0, 0, 168);
   fill.addColorStop(0, color + "66");
   fill.addColorStop(1, color + "00");
-  ctx.lineJoin = "round";
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = color;
-  ctx.beginPath();
-  idx.sparkline.forEach((v, i) => ctx.lineTo(i * 704 / Math.max(idx.sparkline.length - 1, 1),
-    146 - (v - low) / (high - low || 1) * 130));
-  ctx.stroke();
-  ctx.lineTo(704, 168);
-  ctx.lineTo(0, 168);
-  ctx.fillStyle = fill;
-  ctx.fill();
+  const points = idx.sparkline.map((v, i) => [
+    i * 704 / Math.max(idx.sparkline.length - 1, 1),
+    146 - (v - low) / (high - low || 1) * 130
+  ]);
+  function paint(progress) {
+    ctx.clearRect(0, 0, c.width, c.height);
+    const end = progress * (points.length - 1);
+    const whole = Math.floor(end);
+    const last = points[Math.min(whole, points.length - 1)];
+    let x = last[0], y = last[1];
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    for (let i = 1; i <= whole; i++) ctx.lineTo(points[i][0], points[i][1]);
+    if (whole < points.length - 1) {
+      const next = points[whole + 1], fraction = end - whole;
+      x += (next[0] - x) * fraction;
+      y += (next[1] - y) * fraction;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.lineTo(x, c.height);
+    ctx.lineTo(0, c.height);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    paint(1);
+  } else {
+    let started;
+    const frame = time => {
+      if (!c.isConnected) return;
+      if (started === undefined) started = time;
+      const t = Math.min((time - started) / 1800, 1);
+      paint(1 - Math.pow(1 - t, 3));
+      if (t < 1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
   box.replaceChildren(h("div", { class: "card-top" }, h("h3", {}, idx.name), h("small", {}, "1D")),
     h("div", { class: "index-plot" }, h("div", {}, h("strong", {}, idx.value.toLocaleString("en-IN", { minimumFractionDigits: 2 })),
       h("b", { class: pctCls(idx.changePct) }, signed(idx.changePct), " day change")), c),
