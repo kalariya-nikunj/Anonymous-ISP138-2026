@@ -14,6 +14,7 @@ import os
 import sys
 import tempfile
 import threading
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -211,7 +212,9 @@ class handler(BaseHTTPRequestHandler):  # noqa: N801
             status, data = exc.status, {"error": str(exc)}
         except Exception as exc:
             # Never log bearer tokens, account data, uploaded files or chat text.
-            print(f"Workspace request failed: {type(exc).__name__}", file=sys.stderr)
+            frames = traceback.extract_tb(exc.__traceback__)[-5:]
+            location = " > ".join(f"{Path(frame.filename).name}:{frame.lineno}:{frame.name}" for frame in frames)
+            print(f"Workspace request failed: {type(exc).__name__} at {location}", file=sys.stderr)
             status, data = 500, {"error": "Could not complete the workspace request. Reload and try again."}
         raw = json.dumps(data, ensure_ascii=False).encode()
         self.send_response(status)
