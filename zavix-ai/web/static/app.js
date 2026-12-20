@@ -308,7 +308,10 @@ async function ipoTab(ws) {
   ws.append(head("IPO Centre", "From the latest filed offer documents. Grey-market quotes are never shown or used."));
   const filters = ["All", "Open", "Upcoming", "Closed", "Listed"];
   ws.append(chips(filters, state.ipoFilter, (f) => { state.ipoFilter = f; render(); }));
-  const shown = d.cards.filter((c) => state.ipoFilter === "All" || c.status === state.ipoFilter.toLowerCase());
+  const shown = d.cards.filter((c) =>
+    state.ipoFilter === "All" ||
+    c.status === state.ipoFilter.toLowerCase() ||
+    (state.ipoFilter === "Closed" && c.status === "listed"));
   if (!shown.length) ws.append(empty("No IPOs in this group."));
   ws.append(h("div", { class: "card-grid" }, shown.map((c) => card(
     h("div", { class: "card-top" }, h("h3", {}, c.company), h("span", { class: "status-badge status-" + (c.status === "open" ? "open" : c.status === "upcoming" ? "upcoming" : "closed") }, c.status.toUpperCase())),
@@ -321,7 +324,7 @@ async function ipoTab(ws) {
     c.notes.length ? list(c.notes.map((n) => n.text + (n.caveat ? " (⚠ " + n.caveat + ")" : ""))) : null,
     c.grey_market_quotes ? h("p", { class: "caveat" }, `${c.grey_market_quotes} unverified grey-market quote(s) exist - not shown, not used.`) : null,
     h("div", { class: "btns" },
-      h("button", { class: "glass-btn small", disabled: true, title: "Practice applications come with the paper-trading simulator" }, "Practice apply (coming)"),
+      h("a", { class: "glass-btn small", href: "https://www.nseindia.in/market-data/all-upcoming-issues-ipo" }, "Practice apply (coming)"),
       link(d.asba_guide, "How real applications work (SEBI) ↗"))))));
 }
 
