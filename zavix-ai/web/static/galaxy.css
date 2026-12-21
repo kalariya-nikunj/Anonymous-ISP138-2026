@@ -1,0 +1,58 @@
+/* Stock Market Galaxy overlay (galaxy.js). Separate file so existing styles stay unchanged. */
+.galaxy {
+  position: fixed; inset: 0; z-index: 400; background: #020406; color: #eaf3ef;
+  font-family: Inter, "Segoe UI", system-ui, sans-serif; overflow: hidden;
+  opacity: 1; transition: opacity .45s ease; --chrome: 1;
+}
+.galaxy[hidden] { display: none; }
+.galaxy:focus { outline: none; }
+.galaxy.leaving { opacity: 0; pointer-events: none; }
+html.galaxy-open { overflow: hidden; }
+.galaxy canvas { position: absolute; inset: 0; display: block; }
+.galaxy-brand, .galaxy-top-right, .galaxy-hint { position: absolute; z-index: 2; opacity: var(--chrome); }
+.galaxy-brand { left: clamp(18px, 4vw, 64px); top: clamp(18px, 4vh, 34px); line-height: 1.5; }
+.galaxy-brand b { font-size: clamp(18px, 2vw, 22px); font-weight: 800; letter-spacing: -.03em; }
+.galaxy-brand b span { color: #7ef0b0; }
+.galaxy-brand small, .galaxy-status, .galaxy-hint, .galaxy-tip small, .galaxy-tip em,
+.galaxy-travel-kicker, .galaxy-travel-sub { font-family: "JetBrains Mono", Consolas, ui-monospace, monospace; letter-spacing: .05em; }
+.galaxy-brand small { display: block; font-size: 11px; color: #8a9a94; }
+.galaxy-top-right { right: clamp(18px, 4vw, 64px); top: clamp(18px, 4vh, 34px); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+.galaxy-status { font-size: 11px; color: #8a9a94; text-align: right; }
+.galaxy-close {
+  border: 1px solid rgba(126,240,176,.3); background: rgba(8,14,18,.6); color: #cdd7dc; border-radius: 999px;
+  padding: 8px 14px; font-size: 12px; cursor: pointer; backdrop-filter: blur(10px);
+}
+.galaxy-close:hover, .galaxy-close:focus-visible { color: #04070a; background: #7ef0b0; outline: none; }
+.galaxy-hint { left: 50%; bottom: clamp(18px, 5vh, 44px); transform: translateX(-50%); font-size: 11px; color: #8a9a94; white-space: nowrap; text-transform: uppercase; }
+/* Invisible but real buttons sit on each planet: clicks, taps, Tab and screen readers all work. */
+.galaxy-planets button {
+  position: absolute; z-index: 3; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+  color: transparent; padding: 0; -webkit-tap-highlight-color: transparent;
+}
+.galaxy-planets button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.galaxy-planets button:focus-visible { outline: 2px dashed #7ef0b0; outline-offset: 4px; }
+.galaxy-tip {
+  position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; min-width: 190px; max-width: 220px;
+  border: 1px solid rgba(255,255,255,.15); background: rgba(8,14,18,.72); backdrop-filter: blur(12px);
+  border-radius: 12px; padding: 10px 14px; opacity: 0; transition: opacity .2s;
+}
+.galaxy-tip.on { opacity: 1; }
+.galaxy-tip strong { display: block; font-size: 15px; }
+.galaxy-tip small { display: block; font-size: 10.5px; color: #a9b6b1; margin-top: 3px; }
+.galaxy-tip em { display: block; font-style: normal; font-size: 10px; color: #7ef0b0; margin-top: 6px; }
+.galaxy-travel { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); z-index: 5; text-align: center; opacity: 0; pointer-events: none; padding: 0 16px; }
+.galaxy-travel-kicker { font-size: clamp(10px, 1.2vw, 12px); color: #7ef0b0; letter-spacing: .4em; }
+.galaxy-travel-name { font-size: clamp(44px, 9vw, 92px); font-weight: 800; letter-spacing: -.04em; margin-top: 8px; text-shadow: 0 0 40px rgba(126,240,176,.35); }
+.galaxy-travel-sub { font-size: clamp(10px, 1.1vw, 12px); color: #a9b6b1; margin-top: 10px; }
+.galaxy-flash { position: absolute; inset: 0; z-index: 6; background: #eafff5; opacity: 0; pointer-events: none; }
+.galaxy-reopen { border: 0; background: transparent; color: #cdd7dc; font-size: 13px; padding: 10px 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.galaxy-reopen::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 1.4px solid currentColor; box-shadow: inset -4px -3px 0 rgba(126,240,176,.35); }
+.galaxy-reopen:hover { color: var(--green, #7ef0b0); }
+@media (max-width: 600px) {
+  .galaxy-hint { font-size: 10px; }
+  .galaxy-brand small { display: none; }
+  .galaxy-reopen { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .galaxy, .galaxy-tip { transition: none; }
+}

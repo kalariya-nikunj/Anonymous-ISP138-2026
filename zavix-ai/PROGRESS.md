@@ -602,6 +602,25 @@ The owner's "market extras" file and `marketDemoEngine.js` were used for their *
 - GitHub push protection blocked the upload: it flagged `web/static/transformers.min.js` line 40 as a "Mistral AI API key" (a false positive: the line is a list of model class names; shortening an unrelated link did not help, so that edit was reverted). Decision (owner): keep the library out of git.
 - The three runtime files are now git-ignored and installed by `scripts/fetch_ai_runtime.py` (pinned URLs, SHA-256 checked, no Node needed). The Assistant page shows "not installed" instead of a broken switch when they are missing; the related tests skip politely.
 
+## Session 26 · 21 Dec 2026 · Stock Market Galaxy navigation (local only, awaiting owner review)
+
+- Built on local branch `galaxy-nav` (from GitHub `main` 73ff4cf). **Not committed or pushed** — waiting for the owner's review.
+- New files: `web/static/galaxy.js` (the scene, transition and controls), `web/static/galaxy-config.js` (the seven planets: page, colours, style, text), `web/static/galaxy.css`. Changed: `web/static/index.html` (one stylesheet + one script line), `tests/test_web.py` (galaxy.js added to the allowed-scripts list).
+- The intro (`market-world.js`), `app.js`, the pages and `prototype.css` are unchanged. The galaxy starts when the intro dialog closes (finished, skipped or Escape). Choosing a planet clicks the existing nav button, so each page opens through the app's own handler.
+- Drawn on Canvas like `scenes.js`: no third-party script, which the security policy (`script-src 'self'`) would block anyway. No invented figures: planet notes are descriptions; the status line shows the page's own data-mode label and IST time; Portfolio shows the priced value already on the page (hidden in privacy mode).
+- Extras: "Galaxy view" button next to "Replay intro"; Back returns to the galaxy; Escape or "Skip to workspace" closes it; Tab/arrow keys + Enter; reduced motion shows a still galaxy and opens pages without the warp; lighter particle counts on phones and slow devices.
+- Off switch: `<html data-galaxy="off">` in `web/static/index.html`, or add `?galaxy=0` to the address.
+
+### Tests run
+
+- Browser (Playwright, local demo on port 8790): all 7 planets open the right page at 1440×900 and 390×844 (touch); Back returns to the galaxy; keyboard opens Market; reduced motion works; `?galaxy=0` removes it. Screens checked at 375, 390, 768, 844×390 landscape, 1440 and 1920 wide.
+- `pytest`: 509 passed, 1 skipped, 1 failed — `test_design_is_the_prototype_stylesheet_unchanged` needs `references/prototype.html`, which is not in this checkout (it is in the owner's main folder); `prototype.css` is unchanged.
+- One 404 in the browser console (`transformers.min.js`) also happens with the galaxy off: the optional AI runtime is not installed in this checkout.
+
+### Known gaps
+
+- Not yet checked on a real phone or on the hosted (Vercel) build; device-tilt parallax was not added (it needs a permission prompt on iPhone).
+
 ---
 
 ### Known gaps

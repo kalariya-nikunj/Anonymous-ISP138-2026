@@ -200,7 +200,7 @@ def test_page_has_no_inline_scripts_or_handlers_and_no_outside_resources():
     assert not re.search(r"\son[a-z]+\s*=", html)  # no onclick=... (blocked by the security policy anyway)
     assert re.findall(r"<script[^>]*>", html) == [
         '<script src="/app.js" defer>', '<script src="/screens.js" defer>',
-        '<script type="module" src="/market-world.js">',
+        '<script type="module" src="/market-world.js">', '<script type="module" src="/galaxy.js">',
     ]
     for f in STATIC_FILES:
         text = (STATIC / f).read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", "")  # an SVG name, not a download
