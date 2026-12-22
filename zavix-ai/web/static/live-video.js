@@ -1,6 +1,6 @@
 // The live news video at the top of every workspace page.
 // TO CHANGE THE VIDEO: replace the link below. Leave it empty ("") to hide the player.
-const VIDEO = "https://www.youtube.com/watch?v=pak9So-kKdc";
+const VIDEO = "https://www.youtube.com/watch?v=u3OqNyEeqdY";
 
 const box = document.getElementById("liveVideo");
 const intro = document.getElementById("intro");

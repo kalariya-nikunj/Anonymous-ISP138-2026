@@ -644,7 +644,7 @@ The owner's "market extras" file and `marketDemoEngine.js` were used for their *
 
 ### Known gaps
 
-- The link is one day's broadcast (Zee Business, 22 Dec 2026). After it ends, a new link is needed in `live-video.js`.
+- The link is Zee Business's own "24x7 Live" stream (changed 22 Dec 2026; that stream started 21 Dec 2026). If the channel ever restarts it under a new link, `live-video.js` needs the new one.
 - YouTube refuses to play at `http://127.0.0.1:...`; use `http://localhost:...` for local review.
 - Not checked on a real phone or the hosted (Vercel) build.
 
