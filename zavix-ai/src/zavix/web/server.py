@@ -43,7 +43,7 @@ LANGS = {"auto", "en", "hi", "hinglish", "gu"}
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
-                                "connect-src 'self'; font-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; "
+                                "connect-src 'self'; font-src 'self'; frame-src 'self' https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; "
                                 "frame-ancestors 'none'"),
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
@@ -315,12 +315,17 @@ def make_handler(api: Api, port_ref: list[int]):
     return Handler
 
 
+class LocalServer(ThreadingHTTPServer):
+    # The page loads many files at once. Python's default queue of 5 makes Windows refuse some of them.
+    request_queue_size = 64
+
+
 def make_server(api: Api, port: int) -> ThreadingHTTPServer:
     mimetypes.add_type("application/javascript", ".js")
     mimetypes.add_type("text/javascript", ".mjs")
     mimetypes.add_type("application/wasm", ".wasm")
     mimetypes.add_type("text/css", ".css")
     port_ref = [port]
-    srv = ThreadingHTTPServer((HOST, port), make_handler(api, port_ref))
+    srv = LocalServer((HOST, port), make_handler(api, port_ref))
     port_ref[0] = srv.server_address[1]  # the real port, also when 0 asked for "any free port"
     return srv

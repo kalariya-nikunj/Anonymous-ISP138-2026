@@ -26,8 +26,8 @@ from zavix.portfolio.store import import_file
 from zavix.web.server import HOST, SECURITY_HEADERS, STATIC, Api, make_server
 
 MORNING = datetime(2026, 12, 18, 7, 0, tzinfo=IST)
-SCRIPTS = ["app.js", "screens.js", "market-world.js", "scenes.js"]
-STATIC_FILES = ["index.html", *SCRIPTS, "app.css", "prototype.css", "market.css"]
+SCRIPTS = ["app.js", "screens.js", "market-world.js", "scenes.js", "galaxy.js", "galaxy-config.js", "live-video.js"]
+STATIC_FILES = ["index.html", *SCRIPTS, "app.css", "prototype.css", "market.css", "galaxy.css", "live-video.css"]
 
 
 @pytest.fixture
@@ -201,6 +201,7 @@ def test_page_has_no_inline_scripts_or_handlers_and_no_outside_resources():
     assert re.findall(r"<script[^>]*>", html) == [
         '<script src="/app.js" defer>', '<script src="/screens.js" defer>',
         '<script type="module" src="/market-world.js">', '<script type="module" src="/galaxy.js">',
+        '<script type="module" src="/live-video.js">',
     ]
     for f in STATIC_FILES:
         text = (STATIC / f).read_text(encoding="utf-8").replace("http://www.w3.org/2000/svg", "")  # an SVG name, not a download
@@ -243,7 +244,8 @@ def test_only_the_ai_page_may_run_wasm_or_reach_huggingface(server):
     assert "script-src 'self' 'wasm-unsafe-eval'" in ai_csp
     assert "https://huggingface.co" in ai_csp and "https://*.hf.co" in ai_csp
     assert "frame-ancestors 'self'" in ai_csp and ai.getheader("X-Frame-Options") == "SAMEORIGIN"
-    assert "frame-src 'self'" in main_csp and main.getheader("X-Frame-Options") == "DENY"
+    assert "frame-src 'self' https://www.youtube-nocookie.com;" in main_csp  # the news video is the only outside frame
+    assert main_csp.count("https://") == 1 and main.getheader("X-Frame-Options") == "DENY"
     for name in ("/app.js", "/screens.js", "/app.css"):  # every other file keeps the strict policy
         r, _ = request(server, "GET", name)
         assert r.getheader("Content-Security-Policy") == main_csp, name

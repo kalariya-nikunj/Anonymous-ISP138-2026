@@ -1,0 +1,29 @@
+/* Top area of every page: greeting, live video, buttons (live-video.js). */
+/* The page name stays for screen readers. The menu already highlights the current page. */
+.welcome-block #pageTitle { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.welcome-block #contextLine { display: none; }
+.welcome-block .live-video {
+  position: relative; width: min(100%, 520px); aspect-ratio: 16 / 9; margin-top: 18px; overflow: hidden;
+  border: 1px solid #a0ffdb33; border-radius: 14px; background: #0a1016;
+  box-shadow: 0 14px 44px #02090c99, 0 0 34px #57efac14;
+}
+.live-video[hidden] { display: none; }
+.live-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.stage-actions, .compact .stage-actions { margin-top: 20px; }
+@media (min-width: 701px) {
+  .compact .welcome-block .live-video { width: min(100%, 430px); }
+  .compact .market-stage { padding-block: 14px; }
+}
+@media (min-width: 701px) and (max-width: 1180px) {
+  .welcome-block .live-video, .compact .welcome-block .live-video { width: min(100%, 43vw); }
+}
+@media (max-width: 700px) {
+  .welcome-block .live-video { width: 100%; margin-top: 12px; }
+  .stage-actions, .compact .stage-actions { margin-top: 16px; }
+}
+@media (max-width: 389px) {
+  .stage-actions, .compact .stage-actions { gap: 7px; }
+  .stage-actions button { white-space: nowrap; }
+  .stage-actions #explore { padding: 8px; gap: 5px; }
+  .stage-actions #explore, .stage-actions #replayIntro, .stage-actions #openGalaxy { font-size: 11px; }
+}

@@ -623,6 +623,33 @@ The owner's "market extras" file and `marketDemoEngine.js` were used for their *
 
 ---
 
+## Session 27 · 22 Dec 2026 · Live news video at the top of all seven pages (approved by owner, pushed to GitHub main)
+
+- Owner reviewed a mockup video first, then asked for the same layout on every page.
+- The visible page title and the line under it (Advancing / Declining / Unchanged) are gone from the top of every page. The title stays for screen readers. Greeting moved up, buttons moved down, YouTube video between them.
+- New files: `web/static/live-video.js` (the video link is the first setting; empty = no player), `web/static/live-video.css`. Changed: `web/static/index.html` (3 lines), `tests/test_web.py`.
+- One player is shared by all pages, so it keeps playing when the page changes. It starts after the intro and galaxy close, without sound (browser rule), and does not start by itself with reduced motion.
+- Security policy: `https://www.youtube-nocookie.com` is the only outside frame allowed (`src/zavix/web/server.py` and `vercel.json`).
+- Local server: connection queue raised from 5 to 64. Windows refused some page files when many loaded at once.
+
+- Responsive fixes in `web/static/market.css`: the dashboard no longer overflows between 841 and 1050px (up to 123px before), the 3D scene no longer adds 1-2px on tablets, and the phone search box no longer touches the logo.
+
+- Phone previews in desktop Chrome (F12 device mode) give YouTube's player the wrong size, so the picture filled only part of its frame. `live-video.js` now compares the size YouTube reports with the frame and corrects the difference. Chrome paints at most 1.3 screen widths of such a player, so in those previews the frame is also made narrower and stays centred. On real screens (1x and true 2x tested) the sizes match and nothing is changed.
+
+### Tests run
+
+- Browser (Playwright, `http://localhost:8790`): all 7 pages at 1440, 1024, 768 and 390 wide: order, 16:9 shape, one player, no added sideways overflow. Playback continues across pages. Reduced motion, `?galaxy=0` and Replay intro checked.
+- No sideways overflow on any of the 7 pages at 13 widths from 320 to 1440. Hero buttons and galaxy controls also checked at 320 wide and in phone landscape (844x390).
+- `pytest`: only `test_design_is_the_prototype_stylesheet_unchanged` fails, because `references/prototype.html` is not in this checkout; compared by hand with the owner's copy, the stylesheet matches.
+
+### Known gaps
+
+- The link is one day's broadcast (Zee Business, 22 Dec 2026). After it ends, a new link is needed in `live-video.js`.
+- YouTube refuses to play at `http://127.0.0.1:...`; use `http://localhost:...` for local review.
+- Not checked on a real phone or the hosted (Vercel) build.
+
+---
+
 ### Known gaps
 
 - Live data: Fed only, fetched by hand (no schedule). RBI needs written permission.

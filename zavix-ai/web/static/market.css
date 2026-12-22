@@ -142,7 +142,7 @@ button:focus-visible, a:focus-visible, .form-control:focus-visible { outline: 2p
 #profileChip[role="button"]:focus-visible { outline: 2px solid var(--green); }
 .modal-card p, .trade-row strong, .answer { overflow-wrap: anywhere; }
 .search-pill { max-width: 315px; padding: 9px 13px; gap: 7px; box-shadow: none; background: #ffffff08; }
-.search-pill input { min-width: 0; }
+.search-pill input { min-width: 0; text-overflow: ellipsis; }
 .search-results { background: #19222b; width: max(100%, 305px); }
 .ticker-shell { border-radius: 0; background: #0a1016; border: 0; box-shadow: 0 0 0 100vw #0a1016; clip-path: inset(0 -100vw); }
 .ticker-label { padding-left: 0; }
@@ -389,6 +389,7 @@ html { scroll-padding-top: 120px; }
   .nav-right { gap: 7px; }
   .nav-right .user-chip { padding: 3px; }
   #profileName { display: none; }
+  #world { right: -2.5vw; } /* No wider than the page margin, so the page never scrolls sideways. */
   .holdings-overview, .benchmark { padding: 15px; }
   .holdings-overview .kpi-group { gap: 7px; }
   .holdings-overview .kpi-pill { padding: 10px; }
@@ -403,7 +404,8 @@ html { scroll-padding-top: 120px; }
   .welcome-block { width: 48%; padding-left: 0; }
   #contextLine { gap: 8px; }
   #contextLine span + span { padding-left: 8px; }
-  .holdings-overview { margin-top: 0; flex-basis: auto; }
+  .holdings-overview { margin-top: 0; flex-basis: 0; }
+  .benchmark .index-plot { flex-direction: column; align-items: stretch; gap: 10px; }
   .holdings-overview .kpi-value { font-size: 16px; }
   .hero-card { display: flex; }
   .main-grid { grid-template-columns: minmax(0,1fr); }
@@ -472,7 +474,7 @@ html { scroll-padding-top: 120px; }
   .chart-svg { min-width: 540px; }
 }
 @media (max-width: 510px) {
-  .nav-right { min-width: 0; margin-left: 0; }
+  .nav-right { min-width: 0; margin-left: 8px; }
   .nav-right .icon-btn, .nav-right .user-chip { flex-shrink: 0; }
   .form-control, .card .form-control, .ask-row select, .ask-row input { max-width: 100%; min-width: 0; font-size: 16px; }
   .ask-row { flex-wrap: wrap; }
