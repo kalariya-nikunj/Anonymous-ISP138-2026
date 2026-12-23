@@ -644,7 +644,7 @@ The owner's "market extras" file and `marketDemoEngine.js` were used for their *
 
 ### Known gaps
 
-- The link is Zee Business's own "24x7 Live" stream (changed 22 Dec 2026; that stream started 21 Dec 2026). If the channel ever restarts it under a new link, `live-video.js` needs the new one.
+- The link is CNBC Awaaz's 24x7 live stream (changed 23 Dec 2026; running since 24 Jul 2025). It replaced Zee Business's stream, which ended on 23 Dec 2026. If this one ever ends, `live-video.js` needs a new link.
 - YouTube refuses to play at `http://127.0.0.1:...`; use `http://localhost:...` for local review.
 - Not checked on a real phone or the hosted (Vercel) build.
 
